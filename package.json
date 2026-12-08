@@ -1,0 +1,16 @@
+{
+  "name": "lullaby-shift",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Five night shifts on Ward C. A first-person horror game that runs in the browser.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

@@ -1,0 +1,16 @@
+node_modules/
+dist/
+desktop/out/
+desktop/app/index.html
+*.apk
+*.aab
+*.idsig
+# Signing keys and passwords: never commit these
+*.jks
+*.keystore
+*.p12
+*.pem
+keys/
+storepass*
+.env*
+.DS_Store

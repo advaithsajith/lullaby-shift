@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Lullaby Shift</title>
+<style>
+/* VOICE: quiet, damp, institutional. IDEA: a night shift you walk. PICTURE: the ward itself, first person.
+   COLOUR and TYPE: fog green-black, sodium-pale text, Georgia for the story, system UI on the phone. LAYOUT: full-bleed view, controls at the thumbs. */
+:root{color-scheme:dark;--ink:#e9e4d4;--dim:#8f9a90;--acc:#2f6f62}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#050806;color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#view{position:fixed;inset:0}#view canvas{display:block;width:100%;height:100%}
+body.post #grain{display:none}
+body.chase #vig{background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 35%,rgba(60,0,0,.9) 100%);opacity:1!important}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 45%,rgba(0,0,0,.85) 100%);opacity:.6}
+#grain{position:fixed;inset:-50%;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");animation:gr .5s steps(4) infinite}
+@keyframes gr{0%{transform:translate(0,0)}25%{transform:translate(-7%,4%)}50%{transform:translate(5%,-6%)}75%{transform:translate(-3%,8%)}}
+@media (prefers-reduced-motion:reduce){#grain{animation:none}}
+#hud{display:none}#hud.on{display:block}
+#joy{display:none;position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:1.5px solid rgba(233,228,212,.25);pointer-events:none;z-index:5}
+#knob{position:absolute;left:38px;top:38px;width:44px;height:44px;border-radius:50%;background:rgba(233,228,212,.22)}
+.rb{position:fixed;z-index:6;width:54px;height:54px;border-radius:50%;border:1px solid rgba(233,228,212,.25);background:rgba(10,14,12,.45);color:var(--ink);font:600 11px system-ui;display:grid;place-items:center;right:calc(14px + env(safe-area-inset-right))}
+#phonebtn{bottom:calc(84px + env(safe-area-inset-bottom))}#crouchbtn{right:auto;left:calc(14px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom))}@media (pointer:fine){#crouchbtn{display:none}}#torchbtn{bottom:calc(20px + env(safe-area-inset-bottom))}
+#breathbtn{display:none;bottom:calc(148px + env(safe-area-inset-bottom));line-height:1.1;text-align:center}#breathbtn.on{display:grid}#breathbtn.held{background:rgba(160,40,40,.45)}
+#torchbtn.on{background:rgba(233,220,170,.3)}
+#phonebtn.ping{animation:ping 1.1s infinite}@keyframes ping{50%{box-shadow:0 0 0 8px rgba(47,111,98,.5);background:rgba(47,111,98,.6)}}
+#act{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(26px + env(safe-area-inset-bottom));}
+@media (orientation:landscape) and (max-height:500px){#act{bottom:calc(30% + env(safe-area-inset-bottom))}}
+#act{display:none;padding:12px 20px;border-radius:24px;border:1px solid rgba(233,228,212,.35);background:linear-gradient(90deg,rgba(47,111,98,.75) calc(var(--p,0)*100%),rgba(10,14,12,.6) 0);color:var(--ink);font:500 15px system-ui;white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis}
+#act.on{display:block}
+#sub{position:fixed;z-index:5;left:50%;transform:translateX(-50%);top:calc(18px + env(safe-area-inset-top));width:min(560px,86vw);text-align:center;font:italic 17px/1.45 Georgia,serif;color:#efe8d6;text-shadow:0 1px 8px #000,0 0 2px #000;opacity:0;transition:opacity .6s;pointer-events:none}
+#sub.on{opacity:1}#sub b{display:block;font:600 11px system-ui;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-style:normal}
+#choices{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;width:min(340px,80vw)}
+#choices.say button{background:rgba(10,14,12,.75);border:1px solid rgba(233,228,212,.4);font:italic 16px Georgia,serif}
+#choices button{padding:12px 14px;border-radius:18px;border:0;background:var(--acc);color:#fff;font:600 15px system-ui;text-align:left}
+#ghost{position:fixed;inset:0;z-index:7;pointer-events:none;display:none}#ghost.on{display:block}#ghost i{position:absolute;display:none}
+#ghost .thumb{left:16%;bottom:24%;width:64px;height:64px;border-radius:50%;border:2px solid rgba(233,228,212,.6);animation:th 1.6s ease-in-out infinite}
+@keyframes th{0%,100%{transform:translate(0,0)}50%{transform:translate(0,-38px)}}
+#ghost .drag{right:22%;top:46%;width:90px;height:2px;background:rgba(233,228,212,.6);animation:dr 1.6s ease-in-out infinite}#ghost .drag::before{content:'';position:absolute;left:-14px;top:-13px;width:26px;height:26px;border-radius:50%;background:rgba(233,228,212,.45)}
+@keyframes dr{0%,100%{transform:translateX(30px)}50%{transform:translateX(-30px)}}
+#ghost .keys,#ghost .key1,#ghost .key2{bottom:22%;left:50%;transform:translateX(-50%);gap:6px}#ghost b{display:inline-grid;place-items:center;width:40px;height:40px;margin:3px;border:1.5px solid rgba(233,228,212,.6);border-radius:8px;font:600 16px system-ui;color:rgba(233,228,212,.85)}
+#ghost .point{right:calc(78px + env(safe-area-inset-right));width:46px;height:2px;background:rgba(233,228,212,.7);animation:pt 1s ease-in-out infinite}#ghost .point::after{content:'';position:absolute;right:-2px;top:-6px;border:7px solid transparent;border-left-color:rgba(233,228,212,.7)}
+@keyframes pt{50%{transform:translateX(10px)}}
+#ghost.walk .thumb,#ghost.look .drag,#ghost.torch .point,#ghost.breath .point{display:block}
+#ghost.walk.keys .thumb,#ghost.look.keys .drag{display:none}#ghost.walk.keys .keys{display:block}#ghost.look.keys .drag{display:block}
+#ghost.torch .point{bottom:calc(46px + env(safe-area-inset-bottom))}#ghost.breath .point{bottom:calc(174px + env(safe-area-inset-bottom))}
+@media (pointer:fine){#ghost.torch .key1,#ghost.breath .key2{display:block}}
+#torchbtn.ping,#breathbtn.ping{animation:ping 1.1s infinite}
+#help{position:fixed;z-index:5;left:50%;top:calc(96px + env(safe-area-inset-top));transform:translateX(-50%);width:min(420px,84vw);text-align:center;font:13px system-ui;color:var(--dim);opacity:0;transition:opacity 1.2s;pointer-events:none}#help.on{opacity:1}
+button{font:inherit;color:inherit;background:none;border:1px solid rgba(233,228,212,.3);border-radius:10px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#title{position:fixed;inset:0;z-index:50;overflow:auto;touch-action:pan-y;display:flex;align-items:flex-start;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 18px 24px;background:radial-gradient(ellipse at 50% 30%,#122019,#030504 75%)}
+.warn{max-width:440px;margin:auto 0;font-size:14.5px}.warn h1{font:400 40px/1.05 Georgia,serif;margin:0 0 4px;letter-spacing:.01em}.warn .tag{font:italic 16px Georgia,serif;color:var(--dim);margin:0 0 18px}
+.warn h2{font:600 12px system-ui;letter-spacing:.12em;color:var(--dim);margin:16px 0 6px}.warn ul{margin:0;padding-left:18px;color:#cfd3c6}
+.opt{display:flex;gap:12px;align-items:flex-start;margin:10px 0;padding:12px;border:1px solid #26352d;border-radius:12px}.opt input{width:22px;height:22px;flex:none;margin:2px 0 0}
+.opt .dim,.dim{color:var(--dim);font-size:13px}
+#micbtn{padding:10px 14px;margin-top:6px}#cont{display:block;width:100%;margin-top:10px;padding:14px}#begin{display:block;width:100%;margin-top:16px;padding:15px;font-weight:700;background:var(--ink);color:#000;border-color:var(--ink)}
+@media (orientation:landscape) and (max-height:500px){.warn{max-width:760px;columns:2;column-gap:28px}.warn h1{font-size:32px}.opt,.warn button{break-inside:avoid}}
+#paperv{position:fixed;z-index:8;left:0;right:0;top:calc(78px + env(safe-area-inset-top));display:none;justify-content:center;pointer-events:none}#paperv.on{display:flex}#paperv .paper{pointer-events:auto;max-height:70vh;overflow:auto}
+#overlay{position:fixed;inset:0;display:none;z-index:40;align-items:center;justify-content:center;text-align:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#overlay.on{display:flex}#overlay.black,#overlay.cut{background:#000}#overlay.veil{background:rgba(0,0,0,.72)}#overlay.white{background:#fff;color:#111;transition:background 2s}
+#cut{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cutline{position:absolute;left:10%;right:10%;bottom:11%;font:300 20px/1.5 Georgia,serif;color:#efe6d2;opacity:0;transition:opacity .9s;text-shadow:0 2px 12px #000}
+#cutline.show{opacity:1}#cutline.quote{font-style:italic}#cutline.big{font-size:26px}
+#cutskip{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));font-size:12px;opacity:.5;padding:6px 10px}
+#card{max-width:420px;padding:0 26px;font:300 21px/1.55 Georgia,serif;opacity:0;transition:opacity .7s}#card.show{opacity:1}
+#card small{display:block;font:600 11px system-ui;letter-spacing:.16em;color:var(--dim);margin-bottom:10px}#card.title{font-size:30px}
+.paper{max-width:380px;margin:20px;padding:22px 24px;background:#e6e1cf;color:#1d1c17;border-radius:4px;text-align:left;font:17px/1.55 Georgia,serif;box-shadow:0 20px 60px #000;transform:rotate(-1deg)}
+.paper small{display:block;font:600 11px system-ui;letter-spacing:.12em;text-transform:uppercase;color:#6c6a5d;margin-bottom:8px}.paper button{margin-top:16px;padding:10px 16px;border-color:#6c6a5d;color:#1d1c17}
+@media (orientation:landscape) and (max-height:500px){#cutline{font-size:17px;bottom:8%}#card{font-size:18px}.paper{font-size:15px;padding:16px 20px}}
+
+#tbg{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+#title{background:#020403!important;flex-direction:column;align-items:center}
+#hero{min-height:calc(100vh - 48px);display:flex;flex-direction:column;justify-content:safe center;align-items:center;text-align:center;width:min(420px,100%);gap:6px}
+#hero h1{font:400 clamp(40px,11vw,64px)/1 Georgia,serif;letter-spacing:.02em;color:#e9e3d0;text-shadow:0 0 24px rgba(160,200,170,.25);margin:0 0 6px}
+#hero .hp{display:flex;align-items:center;gap:8px;color:#b9c4b8;font-size:14px;margin:8px 0 22px}
+#hero button{width:min(300px,86vw);padding:15px;margin:5px 0;font-size:16px}
+#newshift{background:var(--ink);color:#000;border-color:var(--ink);font-weight:700}
+.ghostb{background:rgba(0,0,0,.35)!important}
+.tapnote{margin-top:18px;font-size:12px;opacity:.7}
+@media (max-height:520px){#hero h1{font-size:38px;margin:0}#hero .tag{margin:2px 0}#hero .hp{margin:2px 0 8px}#hero button{padding:10px;margin:3px 0}.tapnote{margin-top:6px}#title{padding-top:10px!important}}
+#title .warn{background:rgba(3,6,5,.88);border-radius:14px;padding:18px}
+#setp{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+#setp[hidden]{display:none}
+#setp .sp{background:#0b120e;border:1px solid #2a3a30;border-radius:14px;padding:18px;width:min(400px,100%);max-height:90vh;overflow:auto;color:#dfe6dc;font:15px system-ui}
+#setp h2{font:600 12px system-ui;letter-spacing:.14em;color:var(--dim);margin:0 0 12px}
+#setp label{display:block;margin:12px 0}#setp label.row{display:flex;gap:10px;align-items:center}
+#setp input[type=range],#setp select{display:block;width:100%;margin-top:6px;font-size:15px;padding:6px;background:#111b15;color:#dfe6dc;border:1px solid #2a3a30;border-radius:8px}
+#setp output{float:right;color:var(--dim)}#setclose{width:100%;padding:13px;margin-top:10px}
+#gear{position:fixed;z-index:6;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.35);color:#cfd8cc;border:1px solid rgba(255,255,255,.15);font-size:18px;padding:0}
+#saved{position:fixed;z-index:6;right:calc(14px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));font:600 11px system-ui;letter-spacing:.12em;text-transform:uppercase;color:#9fb0a2;opacity:0;transition:opacity .6s}
+#saved.on{opacity:.85}
+body.sub-l #sub{font-size:21px}body.sub-xl #sub{font-size:26px}
+body.scrim #sub{background:rgba(0,0,0,.72);padding:8px 12px;border-radius:8px}
+</style>
+</head>
+<body>
+<div id="view"></div><div id="vig"></div><div id="grain"></div>
+<div id="hud"><button id="gear" aria-label="Settings">⚙</button><div id="saved">Saved</div><div id="joy"><div id="knob"></div></div><button class="rb" id="phonebtn" aria-label="Lift the phone">Phone</button><button class="rb" id="torchbtn" aria-label="Torch">Torch</button><button class="rb" id="crouchbtn" aria-label="Crouch">Crouch</button><button class="rb" id="breathbtn" aria-label="Hold your breath">Hold<br>breath</button><button id="act"></button><div id="choices"></div><div id="sub" aria-live="polite"></div></div>
+<div id="help"></div><div id="ghost"><i class="thumb"></i><i class="drag"></i><i class="keys"><b>W</b><b>A</b><b>S</b><b>D</b></i><i class="key1"><b>T</b></i><i class="key2"><b>C</b></i><i class="point"></i></div>
+<div id="paperv"></div><div id="overlay"></div>
+<div id="title"><canvas id="tbg"></canvas>
+<div id="hero"><h1>Lullaby Shift</h1><p class="tag">A night shift at St. Wren's, walked in the dark.</p>
+<p class="hp"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg> Best played with headphones, lights off.</p>
+<button id="newshift">Start the shift</button><div id="contslot"></div><button id="setopen" class="ghostb">Settings</button>
+<p class="dim tapnote">Tap anywhere to hear the ward.</p></div>
+<div class="warn" id="warnp" hidden>
+<h1>Before you start</h1>
+<h2>THIS GAME CONTAINS</h2>
+<ul><li>eating disorders · child abduction · stalking</li><li>body horror and decay · death of a child (implied)</li><li>death of the main character · eye injury</li><li>self-harm (referenced) · medical settings · institutional neglect</li></ul>
+<p class="dim">It is about guilt and the people we fail to protect. It never shows how to restrict food or hurt yourself, and it never puts a number on a body.</p>
+<label class="opt"><input type="checkbox" id="gentle"><span><b>Gentle Mode</b><br><span class="dim">Softens body horror and replaces photos with sketches.</span></span></label>
+<label class="opt"><input type="checkbox" id="phones"><span><b>I'm wearing headphones</b><br><span class="dim">Mixes the sound for headphones. Strongly recommended.</span></span></label>
+<div class="opt" style="display:block"><b>Your breathing (optional)</b><br><span class="dim">Let the microphone hear you breathe. The porter listens too. Nothing is recorded or sent anywhere.</span><br><button id="micbtn">Allow the microphone</button> <span class="dim" id="micnote"></span></div>
+<p class="dim">Lights off. Need to talk to someone? Find a local helpline at <a href="https://findahelpline.com" style="color:var(--ink)">findahelpline.com</a>.</p>
+<button id="begin">I understand, begin</button>
+</div></div>
+<div id="setp" hidden><div class="sp"><h2>SETTINGS</h2>
+<label>Look sensitivity <output id="o_sens"></output><input type="range" id="s_sens" min="0.4" max="2.2" step="0.1"></label>
+<label class="row"><input type="checkbox" id="s_inv"> Invert vertical look</label>
+<label>Graphics<select id="s_q"><option value="low">Low: smoother on older phones</option><option value="med">Medium</option><option value="high">High</option></select></label>
+<label>Subtitle size<select id="s_sub"><option value="n">Normal</option><option value="l">Large</option><option value="xl">Extra large</option></select></label>
+<label class="row"><input type="checkbox" id="s_scrim"> Dark box behind subtitles</label>
+<label class="row"><input type="checkbox" id="s_phones2"> I'm wearing headphones</label>
+<label>Your breathing<button id="s_mic" style="display:block;width:100%;margin-top:6px;padding:11px">Let the microphone hear me breathe</button><span class="dim" id="s_micnote" style="font-size:13px"></span></label>
+<button id="setclose">Done</button></div></div>
+<!--BUNDLE-->
+</body>
+</html>
