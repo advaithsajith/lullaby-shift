@@ -8,7 +8,9 @@ A first-person horror game with no gore, built with three.js. It runs in the bro
 
 ## Play
 
-Download the latest build for your device from **[Releases](../../releases/latest)**:
+**Play in your browser:** https://advaithsajith.github.io/lullaby-shift/ (Chrome, Edge or Firefox; headphones recommended)
+
+Or download the latest build for your device from **[Releases](../../releases/latest)**:
 
 | File | For | How to run it |
 |---|---|---|
@@ -74,4 +76,4 @@ Android needs the Android SDK build tools. The Android release signing key is **
 
 ## License
 
-Copyright © 2026 Sajith Kumar. All rights reserved. The source is published for reference; please ask before reusing the code, art or story.
+Copyright © 2026 Sajith Kumar. All rights reserved. The source is public to read and learn from, but it is not open source: please ask before reusing the code, art or story.
