@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "blender": {
+      "command": "uvx",
+      "args": ["--from", "./tools/blender-mcp", "scales-blender-mcp"],
+      "env": { "SCALES_BLENDER_PORT": "9888" }
+    }
+  }
+}

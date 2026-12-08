@@ -5,7 +5,9 @@
   "description": "Five night shifts on Ward C. A first-person horror game that runs in the browser.",
   "type": "module",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "export-models": "node scripts/export-models.mjs out/models",
+    "glb2js": "node scripts/glb2js.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"

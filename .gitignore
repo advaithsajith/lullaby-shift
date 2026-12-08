@@ -14,3 +14,5 @@ keys/
 storepass*
 .env*
 .DS_Store
+# v2 art pipeline: exported and generated files (rebuild with scripts/export-models.mjs and art-src/*/build.py)
+out/

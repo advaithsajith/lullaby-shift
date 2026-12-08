@@ -1,0 +1,15 @@
+# art-src: Blender sources for v2 assets
+
+One folder per asset or shot. Each holds a `build.py` that rebuilds it headless with no manual steps (the same pattern as
+`src/mods/fauna/fauna.py`), plus its `brief.md` (cinema skill shot-brief format, see `docs/v2/SHOTS.md`) and the check
+stills that were approved.
+
+| Folder | What | Status |
+|---|---|---|
+| `creature_lods/` | LOD 1 and LOD 2 for the Fish and Hale, from the game's own exported models | Built and checked; two issues open (docs/v2/GRAPHICS.md item 2) |
+
+Workflow:
+1. `node scripts/export-models.mjs out/models` exports the game's creatures as `.glb` (the supplied models).
+2. Iterate live in Blender through the Blender MCP (`run_python`, `render_still(quality='draft')`).
+3. Save the result as `build.py`, then rebuild headless: `scripts/blender.sh art-src/<asset>/build.py ...`
+4. `node scripts/glb2js.mjs <in.glb> src/mods/<module>/models.js <NAME> --budget-kb=N`
