@@ -99,7 +99,14 @@ for ob in scn.objects:
 
 # ---- every eye follows the camera, late. The biggest one, by the lip, turns last.
 eyes = sorted([o for o in scn.objects if o.name.startswith('eye') and o.name != 'eye_proto'], key=lambda o: -o.scale.x)
-big = eyes[0]
+# "the biggest eye" means the biggest one the hero frame can see (the first pass picked one outside the frame)
+from bpy_extras.object_utils import world_to_camera_view
+scn.frame_set(HOLD)
+def on_screen(o):
+    x, y, z = world_to_camera_view(scn, cam, o.location)
+    return 0.1 < x < 0.9 and 0.15 < y < 0.85 and z > 0
+big = next(e for e in eyes if on_screen(e))
+print('big eye', big.name, round(big.scale.x, 2))
 for e in eyes:
     lag = rng.randint(4, 16)
     asleep = rng.random() < 0.12 and e is not big          # some never notice you
@@ -140,9 +147,14 @@ scn.cycles.samples = SAMPLES; scn.cycles.use_denoising = True; scn.cycles.use_ad
 scn.cycles.max_bounces = 6; scn.cycles.volume_bounces = 1; scn.cycles.sample_clamp_indirect = 8; scn.cycles.volume_step_rate = 4
 scn.render.use_persistent_data = True
 scn.render.resolution_x, scn.render.resolution_y = W, W * 9 // 16
+if '--final' in flags:      # the file the user renders on their NVIDIA GPU: 4K, GPU, OIDN denoise, 2-hour budget
+    scn.cycles.device = 'GPU'; scn.cycles.samples = 32; scn.cycles.adaptive_threshold = 0.03
+    scn.cycles.denoiser = 'OPENIMAGEDENOISE'; scn.cycles.use_denoising = True   # OIDN runs on NVIDIA GPUs too; switch to OptiX in the render panel if you prefer
+    scn.render.resolution_x, scn.render.resolution_y, scn.render.resolution_percentage = 3840, 2160, 100
 scn.view_settings.view_transform = 'AgX'; scn.view_settings.look = 'AgX - Medium High Contrast'
 scn.render.image_settings.file_format = 'PNG'
 scn.render.filepath = os.path.join(OUTDIR, 'frames', 'frame_####')
+scn.render.filepath = '//frames/frame_####'      # relative to the .blend, so it works on any machine
 scn.frame_set(1)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUTDIR, 'lure_pullback.blend'))
 print('saved', os.path.join(OUTDIR, 'lure_pullback.blend'))
