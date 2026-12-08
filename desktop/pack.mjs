@@ -1,5 +1,6 @@
 import { packager } from '@electron/packager';
-const plats = [['linux','x64'],['win32','x64'],['darwin','x64'],['darwin','arm64']];
+const want = (process.env.PLATFORMS || 'linux,win32,darwin').split(',');
+const plats = [['linux','x64'],['win32','x64'],['darwin','x64'],['darwin','arm64']].filter(([p]) => want.includes(p));
 for (const [platform, arch] of plats) {
   const p = await packager({ dir: 'app', out: 'out', overwrite: true, platform, arch, asar: true,
     name: 'Lullaby Shift', executableName: platform === 'linux' ? 'lullaby-shift' : 'Lullaby Shift',
