@@ -4,8 +4,8 @@ Players asked for more Lovecraftian horror. v1 already planted the seeds: the Fi
 with tiny warm ward lights far down it", it shows futures (*Praescia vita*), seeing them makes your own eyes bleed, and
 the plants at the end are "nurtured not by water but by what lay beneath them". v2 pays that off.
 
-**Status: proposal.** Direction A is recommended; B and C are the alternatives offered to Sajith. Nothing here is in the
-game yet.
+**Status: Direction A, "The Lure", chosen by Sajith on Dec 8.** B and C are kept below for the record. Nothing here is in
+the game yet; next step is the three reference frames (How it's built, step 1).
 
 ## Direction A (recommended): "The Lure"
 
