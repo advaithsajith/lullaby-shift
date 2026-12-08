@@ -21,6 +21,11 @@ what holds the stalk: something under St. Wren's so large that the hospital sits
 - **It has eyes the way a building has windows**: hundreds along a flank that reads, from far enough away, as the east
   wing at night. Each one belonged to someone who worked the night shift. Most are shut. One is Hale's. One is open and
   waiting for Mara.
+- **Many eyes, and the lure lights** (Sajith, Dec 8): the throat walls are crowded with human eyes of every size, most
+  turned up toward you, a few still looking down the throat. Hanging in the throat are warm white-gold orbs drifting in a
+  slow spiral: the bait. They are hypnotic: stare at one and the Foresight starts. (A mood reference was named; the design
+  takes only the feeling of hypnotic floating lights, nothing from that character.) Reference frames:
+  `art-src/lure_reveal/`.
 - **It never attacks.** It shows. Cosmic horror is indifference and knowledge, not claws: looking at it too long hurts,
   as the Foresight already does.
 
