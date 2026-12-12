@@ -579,7 +579,7 @@ $('setclose').onclick = () => {
 };
 $('s_mic').onclick = async () => { await $('micbtn').onclick(); $('s_micnote').textContent = $('micnote').textContent; };
 $('setopen').onclick = openSettings; $('gear').onclick = e => { e.stopPropagation(); openSettings(); };
-$('help').textContent = TOUCH ? 'Left thumb walks, push past the ring to hurry. Drag on the right to look. Tap the phone to lift it.' : 'WASD to walk, Shift to hurry, mouse to look. V crouches, Z and R lean. Space lifts the phone, E uses, T torch, hold C to hold your breath.';
+$('help').textContent = TOUCH ? 'Left thumb walks, push past the ring to hurry. Drag on the right to look. Tap the phone to lift it.' : 'WASD to walk, Shift to hurry, mouse to look. V crouches, Z and R lean. Space lifts the phone, E uses, T torch, B front camera, M map, hold C to hold your breath.';
 // v2 look pass: the torch-beam haze stops at the wall the torch points at
 body.phone.setBeamClip && body.phone.setBeamClip((x, z) => { if (!world) return false; const c = world.collide(x, z, .05); return Math.abs(c.x - x) + Math.abs(c.z - z) > 1e-3; });
 window.__api = api; window.__inter = inter; window.__pick = pick; window.__use = () => { if (near && near.hold) { fire(near); } else useNear(); };
