@@ -146,7 +146,7 @@ function fishMaterial(U) {
 }
 
 // the eye: a painted canvas (sclera, veins, a human iris, a big pupil). Foresight images get painted into the pupil.
-function paintEye(ctx, S, seed, { cloud = 0, futures = null, flash = 0 } = {}) {
+export function paintEye(ctx, S, seed, { cloud = 0, futures = null, flash = 0 } = {}) {
   const r = mulberry(seed); ctx.save(); ctx.clearRect(0, 0, S, S);
   const g = ctx.createRadialGradient(S / 2, S / 2, S * 0.1, S / 2, S / 2, S * 0.5); g.addColorStop(0, '#d9ceb0'); g.addColorStop(0.6, '#bfa685'); g.addColorStop(1, '#7a3a34');
   ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);

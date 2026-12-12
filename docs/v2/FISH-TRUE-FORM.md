@@ -4,8 +4,8 @@ Players asked for more Lovecraftian horror. v1 already planted the seeds: the Fi
 with tiny warm ward lights far down it", it shows futures (*Praescia vita*), seeing them makes your own eyes bleed, and
 the plants at the end are "nurtured not by water but by what lay beneath them". v2 pays that off.
 
-**Status: Direction A, "The Lure", chosen by Sajith on Dec 8.** B and C are kept below for the record. Nothing here is in
-the game yet; next step is the three reference frames (How it's built, step 1).
+**Status: Direction A, "The Lure", chosen by Sajith on Dec 8. First in-game pass done on branch `v2-true-form`** (Dec 12);
+B and C are kept below for the record. See "Build status" at the end for what is in, what was checked and what is left.
 
 ## Direction A (recommended): "The Lure"
 
@@ -96,3 +96,41 @@ Per the cinema skill: agree a picture first, build to it, prove it with one fram
   *"Below the pool there is no floor. There is a throat, and all of St. Wren's is in it, lit, like something swallowed
   that has not finished going down."*
 - Store page and trailer: one new beat (see SHOTS.md T6).
+
+## Build status (branch `v2-true-form`, Dec 12)
+
+In the game now:
+
+- **Asset**: `art-src/fish_true/build.py` (bpy, CPU) builds all three LODs into one `.glb`: a ruled paper-page throat,
+  lips, a flank skirt wide enough that its edge is never framed, a stalk, eye and lure-orb anchors (empties; the eyes and
+  orbs are instanced in engine). One 1024² atlas (page, skin, lip, flesh tiles rendered in Cycles, AO baked to vertex
+  colour). LOD0 13.3k tris + 64 eyes + 30 orbs, LOD1 4.5k + 22 + 12, LOD2 1.5k (no texture, AO in vertex colour).
+  `src/mods/creatures/fish_true_model.js` = 654 KB after `glb2js --budget-kb=700`.
+  Rebuild: `/path/to/python-with-bpy art-src/fish_true/build.py out/fish_true.glb` (or `scripts/blender.sh`), then glb2js.
+- **Engine**: `src/mods/creatures/fish_true.js` (`createFishTrue`, plus `createEyes` / `createOrbs`); eyes use
+  `paintEye` (now exported from `fish.js`), follow the player a few frames late, and play the Foresight; staring at a
+  lure orb for 1.2 s starts it.
+- **Beats** (`src/mods/lure/index.js`, `src/mods/lure/cinema.js`):
+  - Nights 1–2: gills breathe in the ceiling at the loop corridor's far end, only with the torch off.
+  - Night 4: from the Ward C stairwell landing window, the east wing's windows go dark in clusters until one is left;
+    it blinks.
+  - Night 5: a grate in the Long Pool deck; under it a pale curve and one eye 6 m across (the opening is 2.4 m).
+    The torch shuts it in 0.3 s.
+  - FOUND: in-engine pull-back (14.5 s) from the hatch up the stalk until St. Wren's is a cluster of warm lights in
+    the throat, with the line above (`LURE_LINES.found` in `cutscenes.js`).
+  - OVERGROWN: the roots under the drained pool go on down into pale, ruled flesh (9 s, `LURE_LINES.overgrown`).
+  - Gentle Mode: nothing bleeds in any beat; the eyes only shut. Both endings play in Gentle Mode as they are.
+- **Debug**: `?lure=found` / `?lure=overgrown` plays an ending shot on Begin; `window.__lureJump('gills'|'eastwing'|'grate')`
+  moves you to a beat on its night; `window.__lure.state` holds the beat timings; `window.__perf` draw calls/tris.
+- **Checks**: `node art-src/fish_true/check.mjs [beat]` (playwright, 390x844 and 844x390), stills and
+  `check-report.json` in `art-src/fish_true/`.
+
+Left to do:
+
+- Reference frames (step 1): `art-src/lure_reveal/` still awaits approval; this pass was built without it, so the look
+  may need a second pass once the frames are agreed.
+- The Night 1–2 gills are very quiet at their real distance (12 m+, in fog); `check-gills-*-debug-near.jpg` pulls them
+  in to 2 m to prove the shader. They may want more contrast after a play test.
+- 30 fps on a real mid phone is unmeasured (the checks run on SwiftShader); the grate adds one half-resolution
+  render-target pass while you are within 24 m of it.
+- The Night 3 paper wall belongs to the tileables work, and the Night 5 intro match cut is not built.

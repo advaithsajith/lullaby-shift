@@ -12,6 +12,7 @@ import { createMovement } from './mods/movement.js';
 import { createFauna } from './mods/fauna/index.js';
 import { Cut } from './cutscenes.js';
 import { NIGHTS, ending } from './story.js';
+import { createLure } from './mods/lure/index.js';   // v2 / The Lure (the Fish's true form) beats
 
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
@@ -153,7 +154,7 @@ $('phonebtn').onclick = e => { A.unlock(); togglePhone(); }; $('torchbtn').oncli
 let subQ = Promise.resolve();
 function sub(lines, who = '', d) { const tok = G.tok; subQ = subQ.then(async () => { for (const l of [].concat(lines)) { if (tok !== G.tok) return; const el = $('sub'); el.innerHTML = (who ? `<b>${who}</b>` : '') + l; el.className = 'on'; await wait(d || Math.max(2.6, l.length * .06)); el.className = ''; await realWait(.4); } }); return subQ; }
 function realWait(s) { return new Promise(r => setTimeout(r, s * 1000)); }
-const SPEED = +qs.get('speed') || 1; Cut.speed = SPEED;
+const SPEED = +qs.get('speed') || 1; Cut.speed = SPEED; Cut.renderer = renderer;
 const timers = []; function wait(s) { return new Promise(r => timers.push({ left: s / SPEED, r, tok: G.tok })); }
 function card(title, html) { // read it in the world: the game keeps running behind the paper, walk away or tap to put it down
   return new Promise(res => { const el = $('paperv'); el.innerHTML = `<div class="paper"><small>${title}</small>${html}</div>`; el.className = 'on'; const ox = P.x, oz = P.z, tok = G.tok;
@@ -274,7 +275,7 @@ async function intro() {
 // ------------------------------------------------------------------ night flow
 function buildNight(n) {
   if (world) world.dispose(); trail.length = 0; hunt.on = false; if (glimpse.fig) { scene.remove(glimpse.fig); glimpse.fig = null; } if (leavesMesh) { scene.remove(leavesMesh); leavesMesh = null; } inter.length = 0; G.tok++; timers.length = 0; hale && api.haleGone();
-  world = n === 5 && qs.get('pool') !== '0' ? createPoolrooms(scene, { quality: TOUCH ? .5 : 1 }) : createWorld(scene, { night: n, seed: n * 31 + 7, quality: SET.quality === 'low' ? .3 : SET.quality === 'med' ? .5 : (TOUCH ? .7 : 1), renderer }); if (fishM) { fishM.dispose(); fishM = null; } if (world.fish && world.fish.attach && !qs.get('nofish')) { fishM = createFish(scene, { forward: '-z', length: 5, quality: TOUCH ? .5 : 1 }); fishM.setMode('shadow'); world.fish.attach(fishM); } body.leaves && body.leaves.attach && body.leaves.attach(world); fauna.attach(world, n); if (extraLeaves) leavesMesh = extraLeaves(scene, world);
+  world = n === 5 && qs.get('pool') !== '0' ? createPoolrooms(scene, { quality: TOUCH ? .5 : 1 }) : createWorld(scene, { night: n, seed: n * 31 + 7, quality: SET.quality === 'low' ? .3 : SET.quality === 'med' ? .5 : (TOUCH ? .7 : 1), renderer }); if (fishM) { fishM.dispose(); fishM = null; } if (world.fish && world.fish.attach && !qs.get('nofish')) { fishM = createFish(scene, { forward: '-z', length: 5, quality: TOUCH ? .5 : 1 }); fishM.setMode('shadow'); world.fish.attach(fishM); } lure.attach(world, n, { quality: TOUCH ? .5 : 1 }); body.leaves && body.leaves.attach && body.leaves.attach(world); fauna.attach(world, n); if (extraLeaves) leavesMesh = extraLeaves(scene, world);
   P.x = world.spawn.x; P.z = world.spawn.z; P.yaw = world.spawn.yaw; P.pitch = -.1; mv.reset(world); G.t = 0; G.battery = Math.max(G.battery, 70); G.threads = { rota: [], ellie: [], unknown: [] }; G.tasks = []; G.calls = []; G.frozen = 0; G.view = 'home'; G.notify = null; G.choice = null;
   buildRain();
   if (qs.get('precompile') === '1') try { renderer.compile(scene, camera); } catch (_) {}
@@ -459,6 +460,7 @@ function frame(now) {
     A.setExertion(P.ex); A.setFear(P.fear); A.setListener(P.x, P.z, P.yaw);
     const tp = world.update(dt, { x: P.x, z: P.z, yaw: P.yaw, camera }); if (tp && tp.teleport) { A.loopCrossed && A.loopCrossed(); const ddx = tp.teleport.x - P.x, ddz = tp.teleport.z - P.z; for (const q of trail) { q.x += ddx; q.z += ddz; } if (hale) { hale.g.position.x += ddx; hale.g.position.z += ddz; } mv.teleport(tp.teleport.x, tp.teleport.z, tp.teleport.yaw); }
     if (G.dark) world.flicker(.25);
+    lure.update(dt, { torch: G.torch, x: P.x, z: P.z, gentle: G.gentle, onSee: k => { P.fear = Math.min(1, P.fear + (k === 'grate' ? .45 : .25)); if (k === 'grate') A.sting('silence'); } });
     if (world.roomSoundAt && A.setRoom) { const rs = world.roomSoundAt(P.x, P.z); if (rs !== G.roomS) { G.roomS = rs; A.setRoom(rs); } }
     if (world.events) for (const e of world.events) { if (e.type === 'door' && !e.locked) A.playAt('door', e.x, e.z); else if (e.type === 'drip') A.playAt('drip', e.x, e.z); else if (e.type === 'hush') { A.duck ? A.duck(e.s) : A.sting('silence'); } else if (e.type === 'stirred') P.fear = Math.min(1, P.fear + .15); else if (e.type === 'breach-warn') A.sting('rise'); else if (e.type === 'breach') { A.scare ? A.scare('reveal') : A.sting('shock'); P.fear = Math.min(1, P.fear + .4); } else if (e.type === 'splash') { G.shake = Math.max(G.shake || 0, e.shake || .9); P.wet = 1; A.sting('buzz'); navigator.vibrate && navigator.vibrate([120, 60, 120]); } }
     if (world.setInk) world.setInk(G.raised ? .95 : G.night >= 4 && G.torch ? .3 : .08);
@@ -497,6 +499,10 @@ addEventListener('resize', resize);
 
 // ------------------------------------------------------------------ boot
 body = createBody(scene, camera, { quality: QUAL });
+const lure = createLure({ scene, camera, renderer }); window.__lure = lure;
+// debug jumps to each Lure beat: ?lure=found|overgrown (the endings shots), ?lure=gills|eastwing|grate (with ?night=1|4|5)
+const LURE_JUMP = { gills: ['galE4', 27.5, 38.2, 0], eastwing: ['stairwin', null, null, -Math.PI / 2] };
+window.__lureJump = (k) => { if (k === 'grate') { mv.teleport(-9.6, -76.9, Math.PI / 2); return true; } const j = LURE_JUMP[k]; if (!j || !world.warp) return false; const w = world.warp(j[0], j[1], j[2]); if (!w) return false; mv.teleport(w.x, w.z, j[3]); return w; };
 const fauna = createFauna(scene, { quality: QUAL, touch: TOUCH }); fauna.setAudio(A);
 A.onHeard && A.onHeard(() => { if (hunt.on) hunt.boost = 4; });
 mara = figure({ coat: 0x7f99a6, skin: 0x4a2e22, h: 1.68 }); mara.traverse(o => o.layers.set(1)); mara.visible = false; scene.add(mara);
@@ -509,6 +515,7 @@ $('micbtn').onclick = async () => { A.unlock(); $('micnote').textContent = 'Aski
   $('micnote').textContent = r === 'granted' ? 'Listening. Breathe quietly near the porter.' : r === 'denied' ? 'No microphone. Mara breathes on her own.' : 'This page can’t use a microphone here, so Mara breathes on her own. It works when the game is opened as a downloaded file.'; };
 $('begin').onclick = async () => { A.unlock(); A.setOutput && A.setOutput($('phones').checked ? 'headphones' : 'auto'); store.set('phones', $('phones').checked); G.gentle = $('gentle').checked; store.set('gentle', G.gentle); $('title').remove(); $('hud').classList.add('on'); 
   if (qs.get('cheat') === '1') Object.assign(G.flags, { confessed: true, trust: 5, bells: 4, haleHeard: true, stalker: 3 }); if (qs.get('cheat') === '2') G.flags.stalker = 4;
+  if (qs.get('lure') === 'found' || qs.get('lure') === 'overgrown') { $('hud').classList.remove('on'); Cut.lure(qs.get('lure'), { gentle: G.gentle }).then(() => { window.__lureDone = true; }); return; }
   const n = +qs.get('night') || 1; runNight(Math.min(5, Math.max(1, n))); };
 // ------------------------------------------------------------------ title screen, settings, saves
 const stopBg = titleBackground($('tbg')); let hum = null;

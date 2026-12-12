@@ -8,6 +8,7 @@ stills that were approved.
 |---|---|---|
 | `creature_lods/` | LOD 1 and LOD 2 for the Fish and Hale, from the game's own exported models | Built and checked; two issues open (docs/v2/GRAPHICS.md item 2) |
 | `lure_reveal/` | Reference frames for The Lure: the reveal's hero frame (`ref_frame.py`) and the pool-grate eye (`ref_grate.py`), with briefs | First stills rendered Dec 8, waiting for approval |
+| `fish_true/` | The Lure's true form, 3 LODs in one `.glb` (`build.py`, bpy), and the in-game shot-book checks (`check.mjs`, stills, `check-report.json`) | In game on `v2-true-form`, Dec 12 |
 
 Workflow:
 1. `node scripts/export-models.mjs out/models` exports the game's creatures as `.glb` (the supplied models).
