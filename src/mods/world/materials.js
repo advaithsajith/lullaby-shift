@@ -3,6 +3,7 @@
 // injected block that adds the fluorescent tubes as *line lights*: soft diffuse plus a long specular
 // streak on anything wet, which is what makes a hospital floor read as freshly mopped or flooded.
 import * as THREE from 'three';
+import { applyTileables } from './tileables.js';   // v2: baked tileables (GRAPHICS item 4)
 
 export const MAXFIX = 12;
 
@@ -307,6 +308,9 @@ const GLSL_GRIME = /* glsl */`
 const GLSL_F = /* glsl */`
   {
     vec3 N = normalize(vWNrm); if (!gl_FrontFacing) N = -N;
+#ifdef USE_NORMALMAP
+    N = normalize((vec4(normal, 0.0) * viewMatrix).xyz);   // v2 tileables: tubes see the baked relief too
+#endif
     vec3 V = normalize(cameraPosition - vWPos);
     float wet = uWet * uWetAll;
     float pud = 0.0;
@@ -684,6 +688,7 @@ export function palette() {
     frosted: (m => (m.forceSinglePass = true, m))(surface({ color: 0xd9e2dc, wet: 0.4, transparent: true, opacity: 0.85, emissive: 0x3a423e, side: THREE.DoubleSide })),
     dark: new THREE.MeshBasicMaterial({ color: 0x050605, fog: true }),
   };
+  applyTileables(PAL, surface);   // v2: baked albedo + normal pairs, and the Night 3 paper material
   return PAL;
 }
 const SIGNS = {};

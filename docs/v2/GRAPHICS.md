@@ -171,6 +171,29 @@ profile); fixed in `body/index.js`.
   over clean surfaces. This also feeds the true form's paper-scale walls (FISH-TRUE-FORM.md, Night 3).
 - Budget: 6 pairs × 256² ≈ 300 KB.
 - Check: raking torchlight on a wall shows bump that moves with the light, not painted shading.
+- **Done (Dec 12, branch `v2-tileables`):** `art-src/tileables/build.py` builds six Blender node shaders (Noise, Voronoi,
+  White Noise and math nodes; every noise sampled on a 4D torus and every lattice at whole-number frequencies, so they
+  tile exactly), bakes albedo + height with Cycles at 512, filters to 256 and derives the normal map from the height
+  with wrap-around differences. It writes `src/mods/world/tileables-data.js` (data URIs, no network).
+
+  | Pair | Replaces | Used on |
+  |---|---|---|
+  | paper scales (overlapping damp ruled pages, 0.8 m tile) | new | Night 3 paper wall; ready for the Fish / true form |
+  | wet plaster (cracks, pitting, blisters, runs, tide marks) | canvas `plaster` | gallery walls; normal only on `wardwall` (keeps its dado art) |
+  | terrazzo (chips, 50 cm strips, grout grime) | canvas `terrazzo` | ward and gallery floors |
+  | concrete (board marks, pores, efflorescence) | canvas `concrete` | B1 floors and ceilings; normal only on `b1wall` |
+  | pool tile (12.5 cm glazed, crazing, grout) | canvas `pooltile` | pool rooms floor, walls, ceiling |
+  | zinc (corrugated, spangle, rust) | canvas `zinc` | `zinc` material (no world geometry uses it yet) |
+
+  Size: +182 KB in `dist/index.html` (1,848 → 2,030 KB), under the 300 KB budget. Cost: one extra texture read (the
+  normal map) on the materials above, no new passes; draw calls and triangles unchanged (73 / 175.7k Night 1 at 390x844).
+  The canvas textures stay as the fallback: a material keeps its canvas map until the JPEG decodes, and for good if it
+  fails. `materials.js` now feeds the mapped normal to the tube line-lights too (`#ifdef USE_NORMALMAP`, one line), so the
+  relief reads under the tubes as well as the torch.
+  Check (`node art-src/tileables/check.mjs`, real cells built with the game's own Builder and shaders, 390x844):
+  `check-torch-left.jpg` / `check-torch-right.jpg` are the gallery plaster wall with the torch raking from each side:
+  every crack and pit lights on the side facing the torch and shadows on the other, so the relief flips with the light.
+  Passed.
 
 ### 5. The Fish's true form
 - New mesh with three LODs, built in `art-src/fish_true/`. See FISH-TRUE-FORM.md. Budget ≤ 700 KB, LOD 2 ≤ 3k triangles.
