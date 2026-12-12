@@ -12,4 +12,4 @@ aapt package -f -M "$HERE/AndroidManifest.xml" -S "$HERE/res" -I "$AJ" -A "$W/as
 zipalign -f -p 4 "$W/u.apk" "$W/a.apk"
 apksigner sign --ks "$2" --ks-pass "pass:$3" --out "$4" "$W/a.apk"
 apksigner verify --verbose "$4" | head -5
-rm -rf "$W"
+rm -rf "$W" "$4.idsig"
