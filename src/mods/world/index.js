@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { U, MAXFIX, palette, signMaterial, rainMaterial, glowMaterial, shaftMaterial, contactMaterial, leafFallMaterial, setInk, flicker } from './materials.js';
 import { Builder, buildShell, finish, rectFloor, SIDE_Q } from './build.js';
 import { NIGHTS } from './cells.js';
+import { bakeTemplate, bakeMaterial } from './bake.js';   // v2 baked light (GRAPHICS item 1)
 
 const MAXD = 5, MAXI = 18;
 const rot = (k, x, z) => { k = ((k % 4) + 4) % 4; return k === 0 ? [x, z] : k === 1 ? [-z, x] : k === 2 ? [-x, -z] : [z, -x]; };
@@ -46,12 +47,13 @@ export function createWorld(scene, { night = 1, seed = 1, quality = 1, runSeed, 
     const f = finish(B);
     const ver = (t.ver || 0) + 1; t.ver = ver;
     t.built = { ver, key, ports, hides: B.hides, geos: f.geos, rains: f.rains, glow: f.glow, shaft: f.shaft, blob: f.blob, fall: f.fall, segs: B.segs, fixtures: B.fixtures, signs: B.signs };
+    t.built.bakePage = bakeTemplate(t, t.built);   // v2 bake hook: -1 when this cell has no bake
     t.builtKey = key;
     return t.built;
   }
   function material(k, built) {
     if (k.startsWith('sign:')) { if (!signMats.has(k)) { const s = built.signs.get(k); signMats.set(k, signMaterial(s.text, s.o)); } return signMats.get(k); }
-    return P[k] || P.paint;
+    return bakeMaterial(P[k] || P.paint, built.geos.get(k)?.attributes.aBake ? built.bakePage : -1);   // v2 bake hook
   }
 
   // ------------------------------------------------------------------ placement
@@ -660,6 +662,8 @@ export function createWorld(scene, { night = 1, seed = 1, quality = 1, runSeed, 
     releaseLocks() { forced.clear(); for (const [, d] of doors) d.forced = false; dirty = true; },
     debugDoors() { return [...doors.values()].map(d => ({ x: d.W.x, z: d.W.z, y: d.W.y, open: d.open, want: d.want, locked: d.locked, id: d.p.id, t: d.inst.t.id })); },
     debugPortals() { if (!current) return []; return current.ports.map(p => { const W = portalWorld(current.t, p, current.k, current.tx, current.ty, current.tz); const l = N.link(current.t.id, p.id, S); return { id: p.id, x: W.x, z: W.z, y: W.y, dir: W.dir, to: l && l[0] }; }); },
+    get baked() { return [...T.values()].some(t => t.built && t.built.bakePage >= 0); },   // v2: any cell lit from the bake
+    bakeTemplates() { for (const t of T.values()) prepare(t); return [...T.values()]; },   // v2 bake exporter (scripts/export-ward.mjs)
     debug() { return { current: current && current.t.id, insts: insts.map(i => i.t.id + '@' + i.k + ',' + i.tx.toFixed(1) + ',' + i.tz.toFixed(1) + ',' + i.ty.toFixed(1)), feetY, state: { ...S } }; },
     resize() {},
     dispose() {

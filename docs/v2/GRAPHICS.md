@@ -33,6 +33,49 @@ Each item: what changes, which tool does it, budget, and its check (shot-book "C
 - Budget: 4 atlases × 1024² JPEG ≈ 600 KB. Lights in the scene: unchanged or fewer.
 - Check: a corner where wall meets floor is darker than the open wall in the baked frame; frame time on the mid phone
   is not higher than v1.
+- **Done (Dec 12), Ward C and the basement, Nights 1-4.** Pipeline, all reproducible:
+  1. `node scripts/export-ward.mjs out/ward_bake`: builds Night 1 (Ward C) and Night 3 (basement) in headless Chrome and
+     exports every cell template: a `.glb` with the shell triangles to bake into plus every other opaque triangle as an
+     occluder, and JSON with the shell charts, tubes and openings. 27 bakes cover 31 cell ids (cells with the same rects,
+     like the gallery segments `galX1-4` and the stair landings, share one), 4,854 m² of shell at 19 texels/m (5.3 cm).
+  2. `/tmp/bvenv/bin/python art-src/ward_bake/build.py out/ward_bake` (or `scripts/blender.sh`): Cycles CPU, 64 samples,
+     three bakes per cell (AO 0.8 m; tube direct; tubes + openings direct and indirect), a masked blur as the denoise
+     (bakes have none), about 20 s a cell, 9 min in all on 2 shared cores. Writes four 1024² RGB JPEG pages.
+  3. `node scripts/bake-pack.mjs out/ward_bake`: bundles them into `src/mods/world/bake_data.js` (fails over 600 KB).
+- **Why charts, not mesh UVs:** cells are generated from the seed, quality, night and run, so their meshes change.
+  The bake is laid out on each template's *shell* instead (floor, ceiling and four walls of every rect: static in
+  `cells.js`). At run time `src/mods/world/bake.js` gives every triangle on (or within 15 cm of) a shell plane an atlas
+  uv from its position (`aBake`), so skirting, decals, castors and litter share the contact shadow of the surface they
+  touch, and props read a neutral texel. A cell whose rects no longer match its bake signature simply isn't baked.
+- **What a texel holds:** R = how much of the tubes' light really arrives (Cycles direct light divided by the same tubes'
+  unshadowed irradiance, so soft shadows under beds and desks) x (0.6 + 0.4 AO); G = AO x Cycles bounce light (tubes +
+  the night through windows, louvres and the open gallery side). In the surface shader R scales the tubes' live diffuse
+  light and G the ambient and bounce. They are ratios, so flicker, dead tubes and blackouts stay live. No new lights,
+  no new draw calls, one extra texture read; one extra shader variant (`lsw-surface-bake`).
+- Desktop SSAO drops from 0.85 to 0.5 strength when the night is baked (`main.js`, one line); phones never had it.
+- `?bake=0` gives the v1 look for comparisons.
+- **Size: +466 KB** in the build (pages 69 + 85 + 105 + 86 KB JPEG, base64). Build 2,318 KB.
+- **Check** (`node scripts/check-ward-bake.mjs`, Night 1 Ward C, 390x844, 4 s of play then the phone lowered and the eye
+  tipped at the station wall; stills `art-src/ward_bake/check-*.jpg`). Brightness is read off the still itself at pixels
+  whose camera ray hits a wall within 15 cm of the floor ("corner") or 1.0-1.8 m up ("open wall"):
+
+  | Profile | | Draw calls | Triangles | Baked meshes | Corner | Open wall | Corner / open |
+  |---|---|---|---|---|---|---|---|
+  | desktop | before | 73 | 175,652 | 0 / 149 | 21.9 | 66.7 | 0.33 |
+  | desktop | after | 73 | 175,652 | 72 / 149 | 12.3 | 65.5 | **0.19** |
+  | phone (touch) | before | 68 | 99,470 | 0 / 148 | 36.7 | 72.2 | 0.51 |
+  | phone (touch) | after | 68 | 99,470 | 71 / 148 | 17.2 | 69.6 | **0.25** |
+
+  Wall meets floor is darker than open wall in the after frames: the ratio falls from 0.33 to 0.19 (desktop) and 0.51 to
+  0.25 (phone), while the open wall keeps its level. Draw calls and
+  triangles are unchanged in every scene measured (also Night 3 and 4 at 390x844: 68 / 181.1k and 69 / 185.8k; Night 1
+  at 1280x720: 98 / 176.2k, same with `?bake=0`). No page errors. Frame time on the Mac and a mid Android phone still
+  to measure (SwiftShader can't).
+- **Left / known limits:** the bake is from Night 1 (Ward C) and Night 3 (basement) props and tubes; later nights move
+  some props and kill more tubes, so a shadow can sit where a prop no longer is (small: beds and desks don't move).
+  Stairs (ramp rects) and props themselves (beds, lockers) are not baked; they keep v1's vertex AO. The basement cells
+  are baked and load without errors, but the check stills are Ward C only. Pool rooms (Night 5, `createPoolrooms`)
+  are a different module and not baked. GPU memory: four 1024² pages with mipmaps, about 22 MB.
 
 ### 2. Triangle budget (Blender decimate + LOD) — **done (Dec 12, branch `v2-lods`)**
 - 175k triangles was heavy for a phone. Hale (23k) and the Fish (31k) were full detail at any distance; repeated props
@@ -152,7 +195,7 @@ profile); fixed in `body/index.js`.
 | Item | KB |
 |---|---|
 | v1 build | 1,848 |
-| 1 Lightmaps | 600 |
+| 1 Lightmaps | 466 (done) |
 | 2 Creature LODs (done) | 234 |
 | 3 Hale normal map | 150 |
 | 4 Tileables | 300 |
