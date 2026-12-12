@@ -41,7 +41,11 @@ app.whenReady().then(async () => {
   const ok = p => p === 'media' || p === 'fullscreen' || p === 'pointerLock';
   session.defaultSession.setPermissionRequestHandler((wc, p, cb) => cb(ok(p)));
   session.defaultSession.setPermissionCheckHandler((wc, p) => ok(p));
-  if (process.platform === 'darwin') { try { await systemPreferences.askForMediaAccess('microphone'); } catch (_) {} }
   create();
+  started = true;
+  // Ask for the microphone after the window is up: on a Mac the wait could otherwise outlast the probe window.
+  if (process.platform === 'darwin') { try { await systemPreferences.askForMediaAccess('microphone'); } catch (_) {} }
 });
-app.on('window-all-closed', () => app.quit());
+// The GPU probe window closing must not quit the app before the game window exists (this closed the Mac app at once).
+let started = false;
+app.on('window-all-closed', () => { if (started) app.quit(); });

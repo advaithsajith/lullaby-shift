@@ -9,7 +9,7 @@ Lullaby Shift 2.0.0: Ward C gets worse.
 | `Lullaby-Shift-2.0.0-windows-setup.exe` | Windows 10/11 | Run the installer. If SmartScreen warns, click "More info", then "Run anyway". |
 | `Lullaby-Shift-2.0.0-windows-portable.exe` | Windows 10/11 | No install: just run it. Same SmartScreen note. |
 | `Lullaby-Shift-2.0.0-windows-x64.zip` | Windows 10/11 | Unzip, run "Lullaby Shift.exe". |
-| `Lullaby-Shift-2.0.0-mac-arm64.dmg` | Macs with Apple silicon | Open the DMG, drag the app to Applications, then right-click it and choose Open the first time. |
+| `Lullaby-Shift-2.0.0-mac-arm64.dmg` | Macs with Apple silicon | Open the DMG and drag the app to Applications. The first time, macOS says it can't check the app: click Done, open System Settings > Privacy & Security, scroll down and click "Open Anyway". |
 | `Lullaby-Shift-2.0.0-mac-x64.dmg` | Intel Macs | Same. |
 | `Lullaby-Shift-2.0.0-mac-*.zip` | Macs | The same apps as a zip. |
 | `Lullaby-Shift-2.0.0-linux-x64.tar.gz` | Linux | Extract, run `./lullaby-shift`. |
