@@ -403,8 +403,8 @@ export function createAudio(opts = {}) {
   // ---------- zones ----------
   function dread() { return clamp((st.night - 1) / 4); }
   function rainLevel() {
-    if (st.rain != null) return st.rain;
-    return [0.35, 0.5, 0.65, 0.85, 1][clamp(st.night, 1, 5) - 1];
+    const base = st.rain != null ? st.rain : [0.35, 0.5, 0.65, 0.85, 1][clamp(st.night, 1, 5) - 1];
+    return clamp(base + (st.rainGust || 0));             // EXTRA: gusts after a close lightning strike (atmos.js)
   }
   function applyZone(now) {
     if (!ctx || !N.hum) return;
@@ -591,6 +591,7 @@ export function createAudio(opts = {}) {
     const c = st.chase ? st.chaseClose : 0;
     if (st.chase) st.chaseT += dt;
     ramp(C.bus.gain, st.chase ? 1 : 0, st.chase ? 0.4 : 0.03);
+    ramp(C.sendG.gain, st.chase ? 0.25 : 0, st.chase ? 0.4 : 0.03);   // its reverb send used to bypass C.bus, so the cluster droned on in the reverb all night
     ramp(C.cl.gain, 0.012 + 0.035 * c * c, 0.3);
     ramp(C.lp.frequency, 260 + 3600 * Math.pow(c, 1.6), 0.25);
     ramp(C.whine.gain, 0.014 * sstep(0.7, 1, c), 0.2);
@@ -848,6 +849,9 @@ export function createAudio(opts = {}) {
       }
     },
     setRain(v) { st.rain = v == null ? null : clamp(v); applyZone(); },
+    // EXTRA (atmos.js): a downpour on top of the clock's rain, and the whole ambience bed drained or brought back slowly
+    rainGust(v) { const g = clamp(+v || 0); if (Math.abs(g - (st.rainGust || 0)) < 0.01) return; st.rainGust = g; applyZone(); },
+    ambLevel(v = 1, tau = 1.5) { if (ctx && amb) setAmb(clamp(+v), tau); },
     setClock(hour) {                                      // 22..24 then 0..6; rain peaks at 03:40
       const h = hour < 12 ? hour + 24 : hour, peak = 27 + 40 / 60;
       st.rain = h <= peak ? clamp(0.25 + 0.75 * (h - 22) / (peak - 22)) : clamp(1 - (h - peak) * 0.35, 0.3, 1);

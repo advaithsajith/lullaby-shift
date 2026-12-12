@@ -439,24 +439,24 @@ export function panelMaterial() {
 // Rain streaks: line segments falling in a vertex shader (no CPU per frame).
 export function rainMaterial(color = 0xb8c8c0, opacity = 0.35) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTime: U.uTime, uCol: { value: new THREE.Color(color) }, uOp: { value: opacity } },
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTime: U.uTime, uCol: { value: new THREE.Color(color) }, uOp: { value: opacity }, uWind: { value: 0 }, uLen: { value: 1 }, uFlash: { value: 0 } },   // wind, length, flash: driven by atmos.js
     vertexShader: /* glsl */`
-      attribute float aPhase; attribute float aEnd; uniform float uTime; varying float vA;
+      attribute float aPhase; attribute float aEnd; uniform float uTime, uWind, uLen; varying float vA;
       #include <common>
       #include <fog_pars_vertex>
       void main(){
         vec3 p = position; float h = 4.0; float sp = 7.5 + fract(aPhase * 7.1) * 2.0;
         float y = mod(aPhase * 97.0 * h - uTime * sp, h);
-        p.y += y + aEnd * 0.3; p.x += aEnd * 0.02;
+        p.y += y + aEnd * 0.3 * uLen; p.x += aEnd * (0.02 + 0.09 * uWind * uLen) - y * uWind * 0.18;
         vA = aEnd > 0.5 ? 0.0 : 1.0;
         vec4 mvPosition = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
     fragmentShader: /* glsl */`
-      uniform vec3 uCol; uniform float uOp; varying float vA;
+      uniform vec3 uCol; uniform float uOp, uFlash; varying float vA;
       #include <common>
       #include <fog_pars_fragment>
-      void main(){ gl_FragColor = vec4(uCol, uOp * (0.3 + 0.7 * vA));
+      void main(){ gl_FragColor = vec4(uCol * (1.0 + uFlash * 2.5), min(1.0, uOp * (1.0 + uFlash * 1.5)) * (0.3 + 0.7 * vA));
       #include <fog_fragment>
       }`,
     transparent: true, depthWrite: false, fog: true,

@@ -18,6 +18,8 @@ import { createGoop } from './goop.js';
 import { createScenes } from './scenes.js';
 import { createMinimap } from './minimap.js';
 import { createLure } from './mods/lure/index.js';   // v2 / The Lure (the Fish's true form) beats
+import { installMist, createAtmos } from './atmos.js';   // ground mist, storm, the undercurrent score, paced silence
+installMist();
 
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
@@ -41,7 +43,7 @@ const photoRT = new THREE.WebGLRenderTarget(300, 400);
 const P = { wet: 0, x: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vz: 0, bob: 0, speed01: 0, turn: 0, ex: 0, fear: 0, sweat: 0, held: 0, lastStep: 0, still: 0 };
 const G = { night: 1, t: 0, battery: 100, torch: false, raised: false, gentle: store.get('gentle', false), mic: 'off', paused: true, flags: { trust: 0, bells: 0, stalker: 0, confessed: false, haleHeard: false, shears: false, inkwell: false }, tasks: [], calls: [], frozen: 0, threads: { rota: [], ellie: [], unknown: [] }, view: 'home', notify: null, choice: null, tok: 0 };
 window.__G = G; window.__P = P; window.__H = () => hale && { x: +hale.g.position.x.toFixed(1), z: +hale.g.position.z.toFixed(1), mode: hunt.mode, on: hunt.on, cool: hunt.cool, t: +ch.t.toFixed(1) };
-let mech = null, dread = null, goop = null, scenes = null, minimap = null, fishM = null, world, body, A = wrapAudio(createAudio()), mara, hale = null, rain = null, leavesMesh = null;
+let atmos = null, mech = null, dread = null, goop = null, scenes = null, minimap = null, fishM = null, world, body, A = wrapAudio(createAudio()), mara, hale = null, rain = null, leavesMesh = null;
 
 // the audio module plus the phone's own buzz
 function wrapAudio(a) {
@@ -306,7 +308,7 @@ async function runNight(n, woke = false) {
   Cut.audioContext = A.context;
   G.night = n; store.set('night', n); store.set('flags', G.flags); store.set('battery', G.battery); setTimeout(() => { $('saved').classList.add('on'); setTimeout(() => $('saved').classList.remove('on'), 2200); }, 3500); if (!woke) buildNight(n); G.drag = 1; G.caughtNight = 0; rareSetup(n); G.trap = (n - 1) * .12; A.trapped && A.trapped(G.trap); body.phone.setScreenOn && body.phone.setScreenOn(true); body.phone.setCracked && body.phone.setCracked(n >= 4);
   await Cut.cards([{ html: `<small>NIGHT ${n}</small>${['', 'Confirm Your Shift', 'Visiting Hours', 'Ask the Porter', 'The Truth Question', 'The Greenhouse'][n]}`, cls: 'title', d: 3 }], { bg: woke ? 'veil' : 'black' });
-  Cut.clear(); G.paused = false; drawPhone(); mech && mech.onNight(n); dread && dread.onNight(n); goop && goop.onNight(n);
+  Cut.clear(); G.paused = false; drawPhone(); mech && mech.onNight(n); dread && dread.onNight(n); goop && goop.onNight(n); atmos && atmos.onNight(n);
   if (n === 1 && qs.get('intro') !== '0' && (!store.get('intro', 0) || qs.get('intro'))) await intro();
   const result = await NIGHTS[n](api);
   if (result === 'end') { G.paused = true; return; }
@@ -486,7 +488,7 @@ function frame(now) {
     if (world.setInk) world.setInk(G.raised ? .95 : G.night >= 4 && G.torch ? .3 : .08);
     const zone = world.isOutdoor && world.isOutdoor(P.x, P.z) ? 'gallery' : (world.zoneAt ? world.zoneAt(P.x, P.z) : 'ward'); if (zone !== G.zone) { G.zone = zone; A.ambience(zone, G.night); }
     if (!trail.length || Math.hypot(P.x - trail[trail.length - 1].x, P.z - trail[trail.length - 1].z) > .5) { trail.push({ x: P.x, z: P.z }); if (trail.length > 500) { trail.shift(); hunt.idx = Math.max(0, hunt.idx - 1); } }
-    haleTick(dt); glimpseTick(dt); rareTick(dt); mech && mech.tick(dt); dread && dread.tick(dt); goop && goop.tick(dt); scenes && scenes.tick(dt); minimap && minimap.tick(dt);
+    haleTick(dt); atmos && atmos.tick(dt); glimpseTick(dt); rareTick(dt); mech && mech.tick(dt); dread && dread.tick(dt); goop && goop.tick(dt); scenes && scenes.tick(dt); minimap && minimap.tick(dt);
     // birds, a cat, rats, bats (mods/fauna): they go quiet and scatter before Hale does anything
     { const fr = fauna.update(dt, { x: P.x, z: P.z, yaw: P.yaw, camera, fy: P.fy, speed01: P.speed01, torch: G.torch, hale: hale && hale.g ? { x: hale.g.position.x, z: hale.g.position.z } : null, chase: !!G.chase, quiet: G.raised }); if (fr.fear) P.fear = Math.min(1, P.fear + fr.fear); } glassRainTick();
     // interactables
@@ -540,6 +542,7 @@ dread = createDread({ scene, camera, renderer, G, P, A, api, world: () => world,
   hideSpot: () => mv.hide.mode ? mv.hide.spot : null, hideExit: () => mv.hide.exit(),
   pauseHunt: on => { if (on) { hunt.wasOn = hunt.on; hunt.on = false; if (hale) hale.g.visible = false; } else { if (hale) hale.g.visible = true; hunt.on = !!hunt.wasOn; } } });
 api.dread = dread; api.ball = () => dread.ball();
+atmos = createAtmos({ scene, renderer, G, P, A, wait, los, quality: SET.quality === 'low' ? .3 : 1, hale: () => hale && hale.g && hale.g.visible ? hale.g : null, hunting: () => hunt.on }); api.atmos = atmos;
 goop = createGoop({ scene, camera, G, P, A, api, world: () => world, sub, haptic, realWait, floorAt: floorAtXZ, teleport: (x, z, yaw) => mv.teleport(x, z, yaw) }); api.goop = goop;
 scenes = createScenes({ scene, camera, G, P, A, api, world: () => world, figure, makeHale, floorAt: floorAtXZ }); api.scenes = scenes; window.__scenes = scenes;
 minimap = createMinimap({ G, P, api, trail, world: () => world, drawPhone: () => drawPhone() }); api.minimap = minimap;
