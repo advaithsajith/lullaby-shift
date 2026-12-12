@@ -20,4 +20,4 @@ Lullaby Shift 2.0.0: Ward C gets worse.
 
 The microphone is optional: the game listens for your breathing so you can hold your breath to hide. Nothing is recorded or sent anywhere.
 
-**Content warning:** graphic violence (a decapitation, shown in strobe light), torture (waterboarding), blood, flashing images, eating disorders, child abduction, stalking, body horror and decay, death of a child (implied), death of the main character, eye injury, self-harm (referenced), medical settings and institutional neglect. Gentle Mode tones the worst of it down. Need to talk to someone? https://findahelpline.com
+**Content warning:** graphic violence and gore (blood, a decapitation shown in strobe light), torture (waterboarding), flashing and strobing lights, eating disorders, child abduction, stalking, body horror and decay, death of a child (implied), death of the main character, eye injury, self-harm (referenced), medical settings and institutional neglect. Gentle Mode tones the worst of it down. Need to talk to someone? https://findahelpline.com
