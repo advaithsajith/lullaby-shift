@@ -1,0 +1,54 @@
+[
+ {
+  "profile": "desktop",
+  "bake": "before",
+  "calls": 73,
+  "tris": 175652,
+  "bakedMeshes": "0/149",
+  "corner": 21.9,
+  "nCorner": 93,
+  "openWall": 66.7,
+  "nOpen": 559,
+  "ratio": 0.328,
+  "errs": 0
+ },
+ {
+  "profile": "desktop",
+  "bake": "after",
+  "calls": 73,
+  "tris": 175652,
+  "bakedMeshes": "72/149",
+  "corner": 12.3,
+  "nCorner": 93,
+  "openWall": 65.5,
+  "nOpen": 559,
+  "ratio": 0.188,
+  "errs": 0
+ },
+ {
+  "profile": "phone",
+  "bake": "before",
+  "calls": 68,
+  "tris": 99470,
+  "bakedMeshes": "0/148",
+  "corner": 36.7,
+  "nCorner": 93,
+  "openWall": 72.2,
+  "nOpen": 601,
+  "ratio": 0.508,
+  "errs": 0
+ },
+ {
+  "profile": "phone",
+  "bake": "after",
+  "calls": 68,
+  "tris": 99470,
+  "bakedMeshes": "71/148",
+  "corner": 17.2,
+  "nCorner": 93,
+  "openWall": 69.6,
+  "nOpen": 601,
+  "ratio": 0.247,
+  "errs": 0
+ }
+]
