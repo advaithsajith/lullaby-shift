@@ -67,7 +67,12 @@ jobs:
             rm -rf /tmp/t && mkdir /tmp/t && cp -R "$a" /tmp/t/
             ( "/tmp/t/Lullaby Shift.app/Contents/MacOS/Lullaby Shift" --enable-logging > /tmp/t/log.txt 2>&1 & echo $! > /tmp/t/pid )
             sleep 20
-            if kill -0 $(cat /tmp/t/pid) 2>/dev/null; then echo "RUNNING after 20 s"; kill $(cat /tmp/t/pid); else echo "EXITED early"; tail -40 /tmp/t/log.txt; hdiutil detach "$m"; exit 1; fi
+            if kill -0 $(cat /tmp/t/pid) 2>/dev/null; then echo "RUNNING after 20 s"; kill $(cat /tmp/t/pid); else
+              echo "EXITED early"; cat /tmp/t/log.txt
+              ELECTRON_ENABLE_LOGGING=1 ELECTRON_ENABLE_STACK_DUMPING=1 "/tmp/t/Lullaby Shift.app/Contents/MacOS/Lullaby Shift" --enable-logging=stderr --v=0 > /tmp/t/log2.txt 2>&1 & P=$!; sleep 20; kill -0 $P 2>/dev/null && echo "second run alive" || { wait $P; echo "exit code $?"; }
+              grep -v "task_policy_set" /tmp/t/log2.txt | tail -60
+              ls -t ~/Library/Logs/DiagnosticReports/ 2>/dev/null | head -3; f=$(ls -t ~/Library/Logs/DiagnosticReports/*Lullaby* 2>/dev/null | head -1); [ -n "$f" ] && head -80 "$f"
+              hdiutil detach "$m"; exit 1; fi
             tail -15 /tmp/t/log.txt
             hdiutil detach "$m"
           done
