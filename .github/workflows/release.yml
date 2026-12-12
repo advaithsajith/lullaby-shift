@@ -56,6 +56,21 @@ jobs:
             hdiutil create -volname "Lullaby Shift" -srcfolder "dmg-$a" -ov -format UDZO "../out/$n.dmg"
             ditto -c -k --keepParent "$app" "../out/$n.zip"
           done
+      - name: Check the Mac apps launch
+        run: |
+          for d in out/*.dmg; do
+            m=$(hdiutil attach -nobrowse -readonly "$d" | tail -1 | awk -F'\t' '{print $NF}')
+            a="$m/Lullaby Shift.app"; echo "== $d"
+            lipo -archs "$a/Contents/MacOS/Lullaby Shift"
+            codesign --verify --deep --strict --verbose=2 "$a"
+            spctl -a -vv -t exec "$a" || true
+            rm -rf /tmp/t && mkdir /tmp/t && cp -R "$a" /tmp/t/
+            ( "/tmp/t/Lullaby Shift.app/Contents/MacOS/Lullaby Shift" --enable-logging > /tmp/t/log.txt 2>&1 & echo $! > /tmp/t/pid )
+            sleep 20
+            if kill -0 $(cat /tmp/t/pid) 2>/dev/null; then echo "RUNNING after 20 s"; kill $(cat /tmp/t/pid); else echo "EXITED early"; tail -40 /tmp/t/log.txt; hdiutil detach "$m"; exit 1; fi
+            tail -15 /tmp/t/log.txt
+            hdiutil detach "$m"
+          done
       - uses: actions/upload-artifact@v4
         with: { name: mac, path: out/* }
   windows:
