@@ -231,7 +231,14 @@ attribute vec2 aFix; uniform vec4 uPush;
 const GLSL_SWAY = /* glsl */`
   if (uSway > 0.0) {
     float flex = aFix.x;
-    vec3 wp0 = (modelMatrix * vec4(transformed, 1.0)).xyz;
+    mat4 swM = modelMatrix;
+  #ifdef USE_BATCHING
+    swM = modelMatrix * batchingMatrix;   // v2: cells drawn through a BatchedMesh sway the same as unbatched
+  #endif
+  #ifdef USE_INSTANCING
+    swM = swM * instanceMatrix;
+  #endif
+    vec3 wp0 = (swM * vec4(transformed, 1.0)).xyz;
     float gust = 0.55 + 0.45 * sin(uTime * 0.37 + wp0.x * 0.05) * sin(uTime * 0.23 + wp0.z * 0.07);
     float ph = wp0.x * 0.9 + wp0.z * 0.7;
     vec3 off = vec3(sin(uTime * 1.7 + ph) + 0.4 * sin(uTime * 4.3 + ph * 3.1), 0.35 * sin(uTime * 2.9 + ph * 1.7), cos(uTime * 1.3 + ph * 1.2) + 0.4 * sin(uTime * 3.7 + ph * 2.3));
@@ -241,16 +248,22 @@ const GLSL_SWAY = /* glsl */`
     float infl = (1.0 - smoothstep(0.15, 0.75, dd)) * step(pd.y, 1.7) * step(-0.1, pd.y);
     vec2 away = pd.xz / max(dd, 1e-3);
     off += vec3(away.x, -0.35, away.y) * infl * 0.22 * uPush.w * flex;
-    transformed += (inverse(mat3(modelMatrix)) * off) * uSway;
+    transformed += (inverse(mat3(swM)) * off) * uSway;
   }
 `;
 const GLSL_V = /* glsl */`
   { vec4 lp = vec4(transformed, 1.0);
+  #ifdef USE_BATCHING
+    lp = batchingMatrix * lp;
+  #endif
   #ifdef USE_INSTANCING
     lp = instanceMatrix * lp;
   #endif
-    vLPos = lp.xyz; vWPos = (modelMatrix * lp).xyz;
+    vLPos = transformed; vWPos = (modelMatrix * lp).xyz;   // vLPos: the cell's own space, batched (instanced) or not
     vec3 on = objectNormal;
+  #ifdef USE_BATCHING
+    on = mat3(batchingMatrix) * on;
+  #endif
   #ifdef USE_INSTANCING
     on = mat3(instanceMatrix) * on;
   #endif

@@ -3,6 +3,7 @@
 // sit, kneel, lunge (the catch), submerged (Night 5). His head follows you. From Night 3 it turns further than a neck should.
 import * as THREE from 'three';
 import { TAU, clamp, lerp, sstep, damp, gauss, mulberry, vnoise3, partFrom, smoothSeams, mergeParts, envelopeWeights, limbGeo, ringSurface, GLSL_NOISE } from './common.js';
+import { attachLod } from './lod.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -479,6 +480,8 @@ export function createHale(scene, { quality = 1, stage = 1, drips = true, trail 
   BIND.forEach(([, parent, pos], i) => { if (parent < 0) bones[i].position.copy(pos); else { bones[i].position.copy(pos).sub(BIND[parent][2]); bones[parent].add(bones[i]); } });
   const mesh = new THREE.SkinnedMesh(geo, mat); mesh.add(bones[0]); mesh.bind(new THREE.Skeleton(bones)); mesh.frustumCulled = false;
   group.add(mesh); scene.add(group); group.userData.head = bones[B.head]; group.userData.hale = true;
+  // v2 (GRAPHICS item 2): LOD 1 from 7 m, LOD 2 from 16 m. Same vertices, skeleton and material, so every stage looks right.
+  const lod = attachLod(mesh, quality >= 0.8 ? 'hale_q1' : 'hale_q05', d => d > 16 ? 2 : d > 7 ? 1 : 0);
   const restPos = bones.map(b => b.position.clone());
 
   const dripSys = drips ? makeDrips(scene, quality >= 0.8 ? 160 : 90) : null;
@@ -535,7 +538,7 @@ export function createHale(scene, { quality = 1, stage = 1, drips = true, trail 
   }
 
   const api = {
-    group, mesh, bones, get stage() { return stageN; }, get pose() { return poseName; },
+    group, mesh, bones, lod, get stage() { return stageN; }, get pose() { return poseName; },
     setStage: applyStage,
     setPose(name) { forced = name && name !== 'auto' ? name : null; },
     setCap(on) { bones[B.cap].scale.setScalar(on ? 1 : 1e-4); },
@@ -656,7 +659,7 @@ export function createHale(scene, { quality = 1, stage = 1, drips = true, trail 
         dragAcc += speed * dt; if (dragAcc > 0.12 && (want === 'walk' || want === 'stalk')) { dragAcc = 0; const fr = bones[B.footR].getWorldPosition(tmp.v2); trailSys.add(fr.x, fy, fr.z, group.rotation.y, 0.17, 0.3, 1); }
       }
     },
-    dispose() { group.removeFromParent(); geo.dispose(); mat.dispose(); dripSys && dripSys.dispose(); trailSys && trailSys.dispose(); },
+    dispose() { group.removeFromParent(); lod.dispose(); geo.dispose(); mat.dispose(); dripSys && dripSys.dispose(); trailSys && trailSys.dispose(); },
   };
   return api;
 }

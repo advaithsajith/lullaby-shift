@@ -5,6 +5,7 @@
 // game can paint the futures into them) + two lids.
 import * as THREE from 'three';
 import { TAU, clamp, lerp, sstep, damp, gauss, mulberry, vnoise3, partFrom, smoothSeams, mergeParts, ringSurface, limbGeo, GLSL_NOISE } from './common.js';
+import { attachLod } from './lod.js';
 
 // body meridian: z, half-width, half-height, centre y. Runs tail -> snout -> over the lips -> back down the throat.
 const PROF = [
@@ -288,11 +289,14 @@ export function createFish(scene, { quality = 1, forward = '+z', length = 8.1 } 
   let root = group;
   if (forward === '-z' || length !== 8.1) { root = new THREE.Group(); root.name = 'FishRoot'; group.rotation.y = forward === '-z' ? Math.PI : 0; group.scale.setScalar(length / 8.1); root.add(group); }
   scene.add(root);
+  // v2 (GRAPHICS item 2): body LODs (the eyes stay as they are). LOD 1 past 2.2 body lengths; LOD 2 loses the lips and
+  // eyes' surround, so it is only the Night 5 shadow under the water (past 0.6 lengths, murk hides the rest).
+  const lod = attachLod(body, quality >= 0.8 ? 'fish_q1' : 'fish_q05', d => mode === 'shadow' ? (d > length * 0.6 ? 2 : 1) : d > length * 2.2 ? 1 : 0);
 
   let mode = 'rise', t = 0, future = -1, flash = 0, flashT = 0;
   const tv = new THREE.Vector3(), tq = new THREE.Quaternion();
   const api = {
-    group: root, model: group, body, eyes, uniforms: U, FUTURES,
+    group: root, model: group, body, eyes, uniforms: U, FUTURES, lod,
     get mode() { return mode; },
     // 'rise' (seen whole, FOUND), 'shadow' (under the water, Night 5), 'dead' (on the tarmac, in the jacket), 'horizon' (eyeless, still)
     setMode(m) {
@@ -344,7 +348,7 @@ export function createFish(scene, { quality = 1, forward = '+z', length = 8.1 } 
         if (flash <= 0.01 && future >= 0) { future = -1; paintEye(e.ctx, ES, e.s > 0 ? 11 : 12, { cloud: e.cloud }); e.tex.needsUpdate = true; e.mesh.material.emissiveIntensity = 0; }
       }
     },
-    dispose() { root.removeFromParent(); geo.dispose(); mat.dispose(); for (const e of eyes) { e.tex.dispose(); e.mesh.geometry.dispose(); e.mesh.material.dispose(); e.lid.geometry.dispose(); e.lid.material.dispose(); } },
+    dispose() { root.removeFromParent(); lod.dispose(); geo.dispose(); mat.dispose(); for (const e of eyes) { e.tex.dispose(); e.mesh.geometry.dispose(); e.mesh.material.dispose(); e.lid.geometry.dispose(); e.lid.material.dispose(); } },
   };
   api.setMode('rise');
   return api;

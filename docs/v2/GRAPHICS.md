@@ -34,31 +34,85 @@ Each item: what changes, which tool does it, budget, and its check (shot-book "C
 - Check: a corner where wall meets floor is darker than the open wall in the baked frame; frame time on the mid phone
   is not higher than v1.
 
-### 2. Triangle budget (Blender decimate + LOD)
-- 175k triangles is heavy for a phone. Hale (23k) and the Fish (31k) are full detail at any distance. Export both from the
-  game, make LOD 1 and LOD 2 in Blender (Decimate, keeping the silhouette, eyes and face), and switch by distance.
-  Same for repeated props (beds, lockers, fronds): instance them (`InstancedMesh`), which also cuts draw calls.
-- Budget: phone profile ≤ 120k triangles, ≤ 60 calls.
-- Check: Hale at 8 m in torchlight looks the same at LOD 1 as at LOD 0 in a side-by-side still.
-- **Started (Dec 8):** `scripts/export-models.mjs` exports the game's own Fish and Hale to `.glb`, and
-  `art-src/creature_lods/build.py` builds LOD 1 and LOD 2 in Blender 5.3 and renders a side-by-side check still
-  (`art-src/creature_lods/check-*.jpg`).
+### 2. Triangle budget (Blender decimate + LOD) — **done (Dec 12, branch `v2-lods`)**
+- 175k triangles was heavy for a phone. Hale (23k) and the Fish (31k) were full detail at any distance; repeated props
+  were drawn once per cell per material.
+- Budget: phone profile ≤ 120k triangles, ≤ 60 calls. **Bundle: +234 KB** (`src/mods/creatures/lods_data.js`, limit
+  `--budget-kb=250`); build 1,848 → 2,088 KB.
+- Check: Hale at 8 m in torchlight looks the same at LOD 1 as at LOD 0 in a side-by-side still. **Passed** (below).
 
-  | Model | LOD 0 | LOD 1 (45%) | LOD 2 (12%) |
-  |---|---|---|---|
-  | Fish | 34,332 | 15,448 | 4,117 |
-  | Fish, dead | 31,388 | 14,124 | 3,765 |
-  | Hale, any night | 22,968 | 10,334 | 2,754 |
+**Result, measured like the baseline** (`node scripts/perf.mjs`, headless Chrome, `window.__perf` after 4 s; `TOUCH=1`
+emulates a touch phone, which also switches the game to its phone quality):
 
-  What the check stills caught, both to fix before wiring LODs in:
-  1. **Fish LOD 2 loses the lips and eyes.** Fine for its job (the Night 5 shadow under water), wrong anywhere the face
-     shows. Use LOD 2 only in `shadow` mode.
-  2. **Hale's re-exported LODs show his cap and a different head** from Night 3 on, where LOD 0 shows him bareheaded.
-     The stage look is partly bone state, which the re-export doesn't carry. Fix: apply the stage pose to the mesh before
-     decimating (one static LOD per stage), or decimate in the game from the stage's live geometry.
+| Scene | Viewport | Calls before → after | Triangles before → after |
+|---|---|---|---|
+| Night 1, Ward C | 390x844 | 73 → **50** | 175.7k → **22.1k** |
+| Night 3, Ward C | 390x844 | 68 → **45** | 181.1k → **27.5k** |
+| Night 5, pool rooms | 390x844 | 33 → **32** | 167.1k → **13.5k** |
+| Night 1, Ward C | 1280x720 | 98 → **59** | 176.2k → **22.6k** |
+| Night 3, Ward C | 1280x720 | 100 → **60** | 182.1k → **28.5k** |
+| Night 1 / 3 / 5, touch phone | 390x844 | 68 / 64 / 30 → **45 / 41 / 29** | 99.5k / 102.0k / 94.7k → **17.9k / 20.4k / 13.1k** |
+| Night 1 / 3 / 5, touch phone | 844x390 (landscape) | → **56 / 54 / 29** | → **18.3k / 21.3k / 13.1k** |
+| Night 1, Hale at 3 m / 9 m / 20 m | 390x844 | 56 | 45.1k / 32.7k (LOD 1) / 25.4k (LOD 2) |
+
+No page or console errors in any run. Where it came from:
+
+1. **The floor leaves (most of it).** `body/index.js` drew all 3,200 leaf instances (153.6k triangles) every frame and
+   hid the ones off a leafy floor by scaling them to 0. Shown leaves are now packed into the first `mesh.count` slots,
+   so only they are drawn (in the gallery: 247 leaves; on a tiled ward floor: none, and no draw call).
+2. **Creature LODs** (`art-src/creature_lods/build.py`, `src/mods/creatures/lod.js`). Hale: LOD 1 from 7 m, LOD 2 from
+   16 m. The Fish's body: LOD 1 past 2.2 body lengths; **LOD 2 only in `shadow` mode** (fix 1 from Dec 8), where its
+   eyes, murk and distance hide the lips. The Fish's eyes (the Foresight canvases) are separate meshes and never change.
+
+   | Model (tier) | LOD 0 | LOD 1 | LOD 2 |
+   |---|---|---|---|
+   | Hale, desktop (q1) | 22,888 | 10,480 (46%) | 3,177 (14%) |
+   | Hale, phone (q0.5) | 11,968 | 5,473 (46%) | 1,679 (14%) |
+   | Fish body, desktop | 31,388 | 13,188 (42%) | 3,968 (13%) |
+   | Fish body, phone | 18,520 | 7,783 (42%) | 2,393 (13%) |
+
+   **Fix 2 from Dec 8 (Hale's cap and head from Night 3):** neither of the two suggested fixes. The LODs are made from
+   the game's *own unposed* vertex buffers (`scripts/export-models.mjs … hale_src_q1 hale_src_q05 fish_src_q1
+   fish_src_q05`) and every LOD vertex is snapped back to a LOD 0 vertex, so a LOD is only an **index list** over LOD 0's
+   vertex buffer. It shares LOD 0's skin weights, masks, skeleton and shader material, so the stage look (cap bone,
+   stage scale, jaw split, rot, gills, moss), every pose, blink, twitch and the eye-shine are the live ones at every LOD,
+   with one LOD set for all five stages, and the file holds no positions (index lists, delta + varint coded: 175 KB).
+   Blender's Collapse decimate runs per connected island, with face, lips and eye-socket vertices weighted to collapse
+   last, X symmetry, and Hale's eyeballs kept whole (decimating the pupil pole lost his eye-shine at 8 m in the Night 4
+   still). Each set stores its vertex count; if `hale.js`/`fish.js` geometry changes, the game warns and draws LOD 0
+   until `build.py` is re-run.
+
+   Rebuild: `node scripts/export-models.mjs out/lodsrc hale_src_q1 hale_src_q05 fish_src_q1 fish_src_q05`, then
+   `scripts/blender.sh art-src/creature_lods/build.py out/lodsrc out/creature_lods.glb`, then
+   `node scripts/glb2js.mjs out/creature_lods.glb src/mods/creatures/lods_data.js CREATURE_LODS_GLB --budget-kb=250`.
+   (About 6 s on 4 CPU cores.)
+3. **Repeated props, batched.** Ward C's props (beds, lockers, fronds, chairs…) are already merged into each cell per
+   material, and in practice the cells in view are all different templates, so a per-template `InstancedMesh` saved
+   nothing (measured). What repeats is the *material*: every cell draws its paint, wood, metal, terrazzo… separately.
+   `world/index.js` now draws each palette material's cells through one `THREE.BatchedMesh` (one multi-draw, still
+   frustum-culled per cell, cell visibility followed every frame), and the door leaves, windows and chains join the
+   same batches as moving instances. Transparent and `ShaderMaterial` meshes (tubes, water, glass, rain) are left alone.
+   `materials.js` gained `USE_BATCHING` in its vertex chunk and sway (fronds bend the same batched or not), and `vLPos`
+   is the cell's own space in both cases. Without `WEBGL_multi_draw` three.js loops the draws itself (same picture,
+   counted as separate calls).
+
+**Check results (real frames, the game's renderer: `node scripts/lod-check.mjs`):** stills in `art-src/creature_lods/`.
+
+| Still | LOD 0 → LOD 1 | Pixels that differ, mean difference (0-255) |
+|---|---|---|
+| `check-hale-night1-8m.jpg` (phone) | 11,974 → 5,479 tris | 838 px, 0.8 |
+| `check-hale-night3-8m.jpg` (phone, bareheaded, gills) | 11,974 → 5,479 | 915 px, 1.0 |
+| `check-hale-night4-8m.jpg` (stalking, jaw split) | 11,974 → 5,479 | 1,111 px, 1.5 (max 19) |
+| `check-hale-night1-8m-zoom.jpg`, `-night3-8m-zoom.jpg` (same 8 m, 6x lens: the face) | | cap on Night 1, off Night 3 at both LODs; eye-shine on |
+| `check-hale-night1/3-8m-desktop.jpg` | 22,894 → 10,486 | 657 / 762 px, 0.9 / 1.0 |
+| `check-fish-rise-14m.jpg` (LOD 0 → 1) / `check-fish-shadow-8m.jpg` (LOD 1 → 2) | 19,786 → 9,049 / 16,832 → 6,052 | 1,355 px, 2.1 / 1,384 px, 1.7 |
+
+The Dec 8 stills (`check-fish.jpg`, `check-hale3.jpg`) stay as the record of the two bugs. Also found while measuring:
+the hands' skin shader used `uBig` without declaring it, so it failed to compile and the hands did not draw (on every
+profile); fixed in `body/index.js`.
 - Also true for every Blender use of these models: the game's surface look (ruled-paper scales, wet rot, skin detail)
   is drawn in shaders, so it does not travel in the `.glb`. Shots that show the creatures close (T2, K1) rebuild it as
-  Blender materials, or bake it from the game first.
+  Blender materials, or bake it from the game first. (The in-game LODs avoid this: they use the game's own materials.)
 
 ### 3. Hale's face: sculpt detail baked to a normal map
 - The creatures README lists the limit: Hale's face is procedural, not a sculpt. v2 keeps his mesh and animation and adds
@@ -99,11 +153,12 @@ Each item: what changes, which tool does it, budget, and its check (shot-book "C
 |---|---|
 | v1 build | 1,848 |
 | 1 Lightmaps | 600 |
+| 2 Creature LODs (done) | 234 |
 | 3 Hale normal map | 150 |
 | 4 Tileables | 300 |
 | 5 Fish true form | 700 |
 | 7 Dream plates | +800 (net of the old ones) |
-| **Total** | **≈ 4,400**: over the 4 MB target, so item 7 drops to 1280x720 or items ship in two updates |
+| **Total** | **≈ 4,630**: over the 4 MB target, so item 7 drops to 1280x720 or items ship in two updates |
 
 ## Order of work
 

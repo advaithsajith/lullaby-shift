@@ -156,7 +156,80 @@ export function createWorld(scene, { night = 1, seed = 1, quality = 1, runSeed, 
     inst.bb = sp.boxes.reduce((m, b) => ({ x0: Math.min(m.x0, b.x0), x1: Math.max(m.x1, b.x1), z0: Math.min(m.z0, b.z0), z1: Math.max(m.z1, b.z1), y0: Math.min(m.y0, b.y0), y1: Math.max(m.y1, b.y1) }), { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y0: 1e9, y1: -1e9 });
     return inst;
   }
-  function destroy(inst) { root.remove(inst.group); }
+  function destroy(inst) { batchOut(inst); root.remove(inst.group); }
+
+  // ------------------------------------------------------------------ v2 (GRAPHICS item 2): one draw per material
+  // Every cell is already merged per material. The cells in view share the palette materials, so each material's cells draw
+  // together through one BatchedMesh (multi-draw, still culled per cell) instead of one draw per cell per material.
+  // The cell's own Mesh stays in its group (hidden) as the source; the batch holds a copy of each template's geometry once.
+  const BATCH = new Map(), batchRoot = new THREE.Group(); batchRoot.name = 'lullaby-world-batches'; root.add(batchRoot);
+  const ATTRS = { position: 3, normal: 3, uv: 2, color: 3, aFix: 2 };
+  const batchable = (m) => m.isMesh && m.renderOrder === 0 && !m.material.transparent && !m.material.isShaderMaterial && !m.geometry.index &&
+    Object.keys(m.geometry.attributes).every(k => k in ATTRS) && m.geometry.attributes.position.count > 0;
+  function padded(geo) {   // every geometry in a batch needs the same attributes: add any missing one (zeros)
+    const g = new THREE.BufferGeometry(), n = geo.attributes.position.count;
+    for (const [k, w] of Object.entries(ATTRS)) g.setAttribute(k, geo.attributes[k] || new THREE.Float32BufferAttribute(new Float32Array(n * w), w));
+    return g;
+  }
+  function batchFor(m) {
+    let e = BATCH.get(m.material.id); if (e) return e;
+    const bm = new THREE.BatchedMesh(64, 32768, 0, m.material); bm.frustumCulled = false; bm.castShadow = m.castShadow; bm.receiveShadow = m.receiveShadow; bm.matrixAutoUpdate = false;
+    batchRoot.add(bm); BATCH.set(m.material.id, e = { bm, geo: new Map(), use: new Map(), gone: new Set(), verts: 0, cap: 32768, inst: 64, live: 0 }); return e;
+  }
+  function geoIn(e, src) {
+    let id = e.geo.get(src); if (id !== undefined) return id;
+    const n = src.attributes.position.count;
+    if (e.verts + n > e.cap) { e.bm.optimize(); e.verts = 0; for (const g of e.geo.keys()) e.verts += g.attributes.position.count; }
+    if (e.verts + n > e.cap) { e.cap = Math.max(e.cap * 2, e.verts + n); e.bm.setGeometrySize(e.cap, 0); }
+    const pg = padded(src); id = e.bm.addGeometry(pg); pg.dispose(); e.geo.set(src, id); e.use.set(src, 0); e.verts += n;
+    src.addEventListener('dispose', function gone() { src.removeEventListener('dispose', gone); e.gone.add(src); drop(e, src); });
+    return id;
+  }
+  function drop(e, src) {   // a template's geometry was disposed: free it from the batch once no cell uses it
+    if (!e.gone.has(src) || e.use.get(src) > 0 || !e.geo.has(src)) return;
+    e.bm.deleteGeometry(e.geo.get(src)); e.verts -= src.attributes.position.count; e.geo.delete(src); e.use.delete(src); e.gone.delete(src);
+  }
+  function batchIn(inst) {
+    inst.batched = [];
+    for (const m of inst.group.children) {
+      if (!batchable(m)) continue;
+      const e = batchFor(m); e.bm.castShadow ||= m.castShadow; e.bm.receiveShadow ||= m.receiveShadow;
+      if (e.live + 1 > e.inst) { e.inst *= 2; e.bm.setInstanceCount(e.inst); }
+      const id = e.bm.addInstance(geoIn(e, m.geometry)); e.live++; e.use.set(m.geometry, e.use.get(m.geometry) + 1);
+      e.bm.setMatrixAt(id, inst.group.matrixWorld); m.visible = false; inst.batched.push([e, id, m.geometry]);
+    }
+    inst.batchVis = true;
+  }
+  function batchOut(inst) {
+    if (inst.batched) for (const [e, id, src] of inst.batched) { e.bm.deleteInstance(id); e.live--; e.use.set(src, e.use.get(src) - 1); drop(e, src); }
+    inst.batched = null;
+  }
+  // doors: their leaves, windows and chains join the same batches as moving instances (matrix follows the swing)
+  const doorParts = new Set();
+  function batchDoor(d) {
+    d.parts = [];
+    d.obj.traverse(m => {
+      if (!m.isMesh || m.material.isShaderMaterial) return;
+      if (m.geometry.index) { const g = m.geometry.toNonIndexed(); m.geometry.dispose(); m.geometry = g; }
+      if (!Object.keys(m.geometry.attributes).every(k => k in ATTRS)) return;
+      const e = batchFor(m);
+      if (e.live + 1 > e.inst) { e.inst *= 2; e.bm.setInstanceCount(e.inst); }
+      const id = e.bm.addInstance(geoIn(e, m.geometry)); e.live++; e.use.set(m.geometry, e.use.get(m.geometry) + 1);
+      m.visible = false; const part = { e, id, m }; d.parts.push(part); doorParts.add(part);
+    });
+  }
+  function unbatchDoor(d) {
+    for (const part of d.parts || []) { part.e.bm.deleteInstance(part.id); part.e.live--; part.e.use.set(part.m.geometry, part.e.use.get(part.m.geometry) - 1); doorParts.delete(part); part.m.geometry.dispose(); }
+    d.parts = null;
+  }
+  function batchDoorsSync() { for (const { e, id, m } of doorParts) { m.updateWorldMatrix(true, false); e.bm.setMatrixAt(id, m.matrixWorld); } }
+  function batchSync(moved) {   // follow each cell's visibility (and its matrix after the world shifts)
+    for (const i of insts) {
+      if (!i.batched) batchIn(i);
+      const v = i.group.visible;
+      if (v !== i.batchVis || moved) { for (const [e, id] of i.batched) { e.bm.setVisibleAt(id, v); if (moved) e.bm.setMatrixAt(id, i.group.matrixWorld); } i.batchVis = v; }
+    }
+  }
   function toLocal(inst, x, z) { return rot(-inst.k, x - inst.tx, z - inst.tz); }
   const push = { x: 0, z: 0, v: 0, has: false };
   function rectAt(inst, x, z) {
@@ -226,12 +299,12 @@ export function createWorld(scene, { night = 1, seed = 1, quality = 1, runSeed, 
       if (!p.door || p.door === 'arch') continue;
       const W = portalWorld(i.t, p, i.k, i.tx, i.ty, i.tz), key = doorKey(W); seen.add(key);
       let d = doors.get(key);
-      if (!d) { d = makeDoor(p, W); doors.set(key, d); }
+      if (!d) { d = makeDoor(p, W); doors.set(key, d); batchDoor(d); }
       if (forced.has(i.t.id + ':' + p.id)) d.forcedNow = true;
       d.inst = i; d.p = p; d.locked = p.door === 'locked' || !!(p.lock && p.lock(S));
       d.groupKey = p.airlock ? i.key + ':' + p.airlock : null;
     }
-    for (const [k, d] of doors) if (!seen.has(k)) { root.remove(d.obj); doors.delete(k); }
+    for (const [k, d] of doors) if (!seen.has(k)) { unbatchDoor(d); root.remove(d.obj); doors.delete(k); }
     for (const [, d] of doors) { d.forced = d.forcedNow; if (d.forced) d.locked = true; }
     // airlocks: a door in a group may only open when every other door of that group is shut
     for (const [, d] of doors) {
@@ -345,7 +418,7 @@ export function createWorld(scene, { night = 1, seed = 1, quality = 1, runSeed, 
   // ------------------------------------------------------------------ public api
   function setNight(n) {
     for (const i of insts) destroy(i); insts = [];
-    for (const [, d] of doors) root.remove(d.obj); doors.clear();
+    for (const [, d] of doors) { unbatchDoor(d); root.remove(d.obj); } doors.clear();
     for (const t of T.values()) disposeTemplate(t); T.clear();
     N = NIGHTS(n, seed, runSeed);
     S = { night: n, t: 0, ...N.state };
@@ -534,6 +607,7 @@ export function createWorld(scene, { night = 1, seed = 1, quality = 1, runSeed, 
           for (const f of i.fx) f.visible = d < cutFx;
         }
       }
+      batchSync(false); batchDoorsSync();   // v2: after visibility, before the probe renders
       updateLights(px, feetY + 1.6, pz); updateAtmos(dt); updatePlaces(px, pz); updateProbe(cam);
       if (time - lastStepRip > 0.45 && player.moving && api.surfaceAt(px, pz) === 'water') { lastStepRip = time; api.ripple(px, pz); }
       // keep coordinates small after many loops: shift the whole world back toward the origin
@@ -548,6 +622,7 @@ export function createWorld(scene, { night = 1, seed = 1, quality = 1, runSeed, 
           i.key = spec(i.t, i.k, i.tx, i.ty, i.tz).key; if (i.ver !== (i.t.built && i.t.built.ver)) i.key += '~old';
         }
         for (const [k, d] of [...doors]) { doors.delete(k); d.W.x -= ox; d.W.z -= oz; d.obj.position.x -= ox; d.obj.position.z -= oz; doors.set(doorKey(d.W), d); }
+        batchSync(true);
         out = { teleport: { x: px - ox, z: pz - oz, yaw: player.yaw } };
         updatePlaces(px - ox, pz - oz);
       }
@@ -590,6 +665,7 @@ export function createWorld(scene, { night = 1, seed = 1, quality = 1, runSeed, 
     dispose() {
       for (const i of insts) destroy(i); insts = [];
       for (const t of T.values()) disposeTemplate(t);
+      for (const e of BATCH.values()) e.bm.dispose(); BATCH.clear();
       scene.remove(root); scene.fog = prevFog; scene.background = prevBg;
       if (probe) { probe.a.dispose(); probe.b.dispose(); U.uProbe.value = null; U.uProbeOn.value = 0; }
     },

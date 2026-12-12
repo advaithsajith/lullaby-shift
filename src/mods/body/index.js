@@ -160,8 +160,8 @@ function skinMaterial(U) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.74, metalness: 0 });
   m.defines = { USE_UV: '' };
   m.onBeforeCompile = s => {
-    s.uniforms.uSkinSweat = U.uSkinSweat; s.uniforms.uSkinWet = U.uWet;
-    s.fragmentShader = `uniform float uSkinSweat; uniform float uSkinWet;
+    s.uniforms.uSkinSweat = U.uSkinSweat; s.uniforms.uSkinWet = U.uWet; s.uniforms.uBig = { value: 1e4 };   // uBig was used below but never declared: the hands' shader failed to compile
+    s.fragmentShader = `uniform float uSkinSweat; uniform float uSkinWet; uniform float uBig;
       float sh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float sn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sh(i), sh(i + vec2(1, 0)), f.x), mix(sh(i + vec2(0, 1)), sh(i + vec2(1, 1)), f.x), f.y); }
       ` + s.fragmentShader
@@ -486,11 +486,24 @@ function createLeaves(scene, quality) {
   const mesh = new THREE.InstancedMesh(geo, mat, count); mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   for (let k = 0; k < count; k++) mesh.setColorAt(k, base[k].col);
   scene.add(mesh);
+  // v2 triangle budget: only leaves that are shown get drawn. Shown leaves are packed into the first mesh.count slots
+  // (hidden ones used to be drawn at scale 0: up to 150k triangles of nothing). slot[k] is leaf k's slot, -1 if hidden.
+  const slot = new Int32Array(count).fill(-1), mats = new Float32Array(count * 16), leafA = aLeaf.slice(), leafB = aLeaf2.slice();
+  const aA = geo.attributes.aLeaf, aB = geo.attributes.aLeaf2; let reslot = true;
+  function repack() {
+    let n = 0; const im = mesh.instanceMatrix.array;
+    for (let k = 0; k < count; k++) {
+      if (base[k].hidden) { slot[k] = -1; continue; }
+      slot[k] = n; im.set(mats.subarray(k * 16, k * 16 + 16), n * 16); aA.array.set(leafA.subarray(k * 4, k * 4 + 4), n * 4); aB.array.set(leafB.subarray(k * 4, k * 4 + 4), n * 4);
+      mesh.setColorAt(n, base[k].col); n++;
+    }
+    mesh.count = n; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = aA.needsUpdate = aB.needsUpdate = true; mesh.instanceColor.needsUpdate = true; reslot = false;
+  }
   let world = null, floorY = 0; const kicks = []; const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), pp = new THREE.Vector3();
   const steps = U.uSteps.value; let stepI = 0;
   function place(k, x, y, z, b, extraRot = 0, lift = 0) {
     e.set(b.tilt, b.rot + extraRot, b.roll, 'YXZ'); q.setFromEuler(e); pp.set(x, y + 0.0035 + b.layer * 0.004 + lift, z);
-    sc.setScalar(b.hidden ? 0 : 1); m.compose(pp, q, sc); mesh.setMatrixAt(k, m);
+    sc.setScalar(b.hidden ? 0 : 1); m.compose(pp, q, sc); m.toArray(mats, k * 16); if (slot[k] >= 0) mesh.setMatrixAt(slot[k], m);
   }
   function visibleAt(b, x, z) {
     if (!world || !world.surfaceAt) return true;
@@ -527,7 +540,7 @@ function createLeaves(scene, quality) {
       for (let k = 0; k < count; k++) {
         const b = base[k]; if (b.kick) continue;
         const kx = Math.round((px - b.x) / T), kz = Math.round((pz - b.z) / T);
-        if (kx !== b.kx || kz !== b.kz) { b.kx = kx; b.kz = kz; const wx = b.x + kx * T, wz = b.z + kz * T; b.hidden = !visibleAt(b, wx, wz); place(k, wx, world && world.floorAt ? world.floorAt(wx, wz) : floorY, wz, b); dirty = true; }
+        if (kx !== b.kx || kz !== b.kz) { b.kx = kx; b.kz = kz; const wx = b.x + kx * T, wz = b.z + kz * T; const hid = !visibleAt(b, wx, wz); if (hid !== !!b.hidden || slot[k] < 0 !== hid) reslot = true; b.hidden = hid; place(k, wx, world && world.floorAt ? world.floorAt(wx, wz) : floorY, wz, b); dirty = true; }
       }
       for (let i = kicks.length - 1; i >= 0; i--) {
         const b = kicks[i], K = b.kick; K.vy -= 4.5 * dt; K.vx *= Math.exp(-2.5 * dt); K.vz *= Math.exp(-2.5 * dt); // wet leaves are heavy and draggy
@@ -538,6 +551,7 @@ function createLeaves(scene, quality) {
         else place(K.k, wx, floorY, wz, b, K.rot, K.y);
         dirty = true;
       }
+      if (reslot) repack();
       if (dirty) mesh.instanceMatrix.needsUpdate = true;
     },
     dispose() { scene.remove(mesh); geo.dispose(); mat.dispose(); },
