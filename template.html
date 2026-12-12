@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Lullaby Shift</title>
+<meta name="theme-color" content="#050806">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lullaby Shift">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 /* VOICE: quiet, damp, institutional. IDEA: a night shift you walk. PICTURE: the ward itself, first person.
    COLOUR and TYPE: fog green-black, sodium-pale text, Georgia for the story, system UI on the phone. LAYOUT: full-bleed view, controls at the thumbs. */
@@ -126,5 +133,6 @@ body.scrim #sub{background:rgba(0,0,0,.72);padding:8px 12px;border-radius:8px}
 <label>Your breathing<button id="s_mic" style="display:block;width:100%;margin-top:6px;padding:11px">Let the microphone hear me breathe</button><span class="dim" id="s_micnote" style="font-size:13px"></span></label>
 <button id="setclose">Done</button></div></div>
 <!--BUNDLE-->
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>

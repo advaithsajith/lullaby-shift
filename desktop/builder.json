@@ -1,0 +1,8 @@
+{
+  "appId": "com.lullabyshift.game",
+  "productName": "Lullaby Shift",
+  "directories": { "app": "app", "output": "dist-installer" },
+  "win": { "icon": "../art/icon.ico", "target": ["nsis", "portable"] },
+  "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "shortcutName": "Lullaby Shift", "artifactName": "Lullaby-Shift-${version}-windows-setup.exe" },
+  "portable": { "artifactName": "Lullaby-Shift-${version}-windows-portable.exe" }
+}

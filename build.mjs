@@ -8,4 +8,6 @@ js = `window.__ART=${JSON.stringify(art)};` + js;
 let html = fs.readFileSync('template.html', 'utf8');
 fs.mkdirSync('dist', { recursive: true });
 fs.writeFileSync('dist/index.html', html.replace('<!--BUNDLE-->', () => `<script>${js}</script>`));
+const ver = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
+for (const f of fs.readdirSync('web')) { const b = fs.readFileSync('web/' + f); fs.writeFileSync('dist/' + f, f === 'sw.js' ? b.toString().replace('__VERSION__', ver) : b); }
 console.log('built', (fs.statSync('dist/index.html').size / 1024).toFixed(0) + ' KB');

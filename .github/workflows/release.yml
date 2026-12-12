@@ -1,14 +1,19 @@
 name: Build release packages
-# Push a tag like v1.0.0 to build the web, Windows, Mac and Linux packages
-# and attach them to a GitHub Release. The Android APK is signed with a
-# private key that is not in this repo, so it is uploaded by hand.
+# Push a tag like v2.0.0 to build every package and attach them to a GitHub Release.
+# Run it by hand (Actions > Build release packages > Run workflow) to build the
+# packages as workflow artifacts without making a release.
+#
+# Android signing: set the repo secrets ANDROID_KEYSTORE_B64 (base64 of the .jks)
+# and ANDROID_KEYSTORE_PASS to sign with your own key, so updates install over
+# earlier versions. Without them the APK is signed with a new key made for this run.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
-  unix:
+  web-linux:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,17 +22,37 @@ jobs:
       - run: npm install && npm run build
       - name: Web zip
         run: |
-          V=${GITHUB_REF_NAME#v}; mkdir -p out w && cp dist/index.html w/ && (cd w && zip -q9 ../out/lullaby-shift-$V-web.zip index.html)
-      - name: Linux and Mac apps
+          V=$(node -p "require('./package.json').version"); mkdir -p out
+          (cd dist && zip -q9 ../out/lullaby-shift-$V-web.zip index.html)
+      - name: Linux app
         run: |
-          V=${GITHUB_REF_NAME#v}
+          V=$(node -p "require('./package.json').version")
           cp dist/index.html desktop/app/index.html
-          cd desktop && npm install --no-save electron @electron/packager && PLATFORMS=linux,darwin node pack.mjs
-          cd out
-          tar czf ../../out/Lullaby-Shift-$V-linux-x64.tar.gz "Lullaby Shift-linux-x64"
-          for a in x64 arm64; do (cd "Lullaby Shift-darwin-$a" && zip -qry ../../../out/Lullaby-Shift-$V-mac-$a.zip "Lullaby Shift.app"); done
+          cd desktop && npm install --no-save electron @electron/packager && PLATFORMS=linux node pack.mjs
+          cd out && tar czf ../../out/Lullaby-Shift-$V-linux-x64.tar.gz "Lullaby Shift-linux-x64"
       - uses: actions/upload-artifact@v4
-        with: { name: unix, path: out/* }
+        with: { name: web-linux, path: out/* }
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install && npm run build
+      - name: Mac apps, DMG and zip
+        run: |
+          V=$(node -p "require('./package.json').version"); mkdir -p out
+          cp dist/index.html desktop/app/index.html
+          cd desktop && npm install --no-save electron @electron/packager && PLATFORMS=darwin node pack.mjs
+          for a in x64 arm64; do
+            n="Lullaby-Shift-$V-mac-$a"; app="out/Lullaby Shift-darwin-$a/Lullaby Shift.app"
+            codesign --force --deep --sign - "$app"
+            mkdir -p "dmg-$a" && cp -R "$app" "dmg-$a/" && ln -s /Applications "dmg-$a/Applications"
+            hdiutil create -volname "Lullaby Shift" -srcfolder "dmg-$a" -ov -format UDZO "../out/$n.dmg"
+            ditto -c -k --keepParent "$app" "../out/$n.zip"
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: out/* }
   windows:
     runs-on: windows-latest
     steps:
@@ -35,20 +60,51 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install && npm run build
-      - name: Windows app
+      - name: Windows app, installer, portable exe and zip
         shell: pwsh
         run: |
-          $V = "$env:GITHUB_REF_NAME".Substring(1)
+          $V = node -p "require('./package.json').version"
           Copy-Item dist/index.html desktop/app/index.html
+          New-Item -ItemType Directory -Force out | Out-Null
           cd desktop
-          npm install --no-save electron @electron/packager
+          npm install --no-save electron @electron/packager electron-builder
           $env:PLATFORMS = "win32"; node pack.mjs
-          New-Item -ItemType Directory -Force ../out | Out-Null
+          if ($LASTEXITCODE) { exit 1 }
+          $EV = node -p "require('electron/package.json').version"
+          npx electron-builder --win nsis portable --x64 --prepackaged "out/Lullaby Shift-win32-x64" --config builder.json "-c.electronVersion=$EV" --publish never
+          if ($LASTEXITCODE) { exit 1 }
+          foreach ($f in Get-ChildItem dist-installer/*.exe) { if ($f.Length -lt 50MB) { throw "$($f.Name) is too small: the build failed" } ; Copy-Item $f.FullName ../out/ }
           Compress-Archive -Path "out/Lullaby Shift-win32-x64/*" -DestinationPath "../out/Lullaby-Shift-$V-windows-x64.zip"
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: out/* }
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install && npm run build
+      - name: Android tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q aapt zipalign apksigner dalvik-exchange android-sdk-platform-23
+      - name: Signed APK
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          V=$(node -p "require('./package.json').version"); mkdir -p out
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/k.jks"; P="$KS_PASS"
+          else
+            echo "::warning::No ANDROID_KEYSTORE_B64 secret: signing with a new key made for this run."
+            P=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore "$RUNNER_TEMP/k.jks" -storepass "$P" -keypass "$P" -alias game -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Lullaby Shift"
+          fi
+          sh android/build.sh dist/index.html "$RUNNER_TEMP/k.jks" "$P" out/Lullaby-Shift-$V-android.apk
+          rm -f "$RUNNER_TEMP/k.jks"
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: out/* }
   release:
-    needs: [unix, windows]
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [web-linux, mac, windows, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
