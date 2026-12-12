@@ -38,7 +38,7 @@ The cinema skill was written for 4K Cycles video. Here it splits in two:
 - The Fish's true form is **never seen whole**. Scale comes from tiny things in a huge set (L8.5), haze and partial
   views. That is both the Lovecraftian rule and the skill's "treatment that hides the gap".
 - One idea per shot; the camera always moves slowly; reveal one element at a time.
-- No gore (store page promise). Eye harm is implied and cut away from, as in v1. Gentle Mode must have a version.
+- Since 2.0 the game has gore (a decapitation in strobe light, blood, waterboarding, eye injury), and the store pages, README and in-game warning say so. Any new violent beat must be added to those warnings. Gentle Mode must always have a version that cuts away.
 - All names, logos and text are original (St. Wren's, Ward C, Inspector Inkwell). No real brands, no other game's art.
 - Story canon: `src/story.js`, `src/cutscenes.js`, `docs/v2/FISH-TRUE-FORM.md`.
 
