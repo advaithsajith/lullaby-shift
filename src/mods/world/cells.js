@@ -285,7 +285,7 @@ function wardC(n, S) {
     } });
 
   // the stairwell: a landing behind the station's chained door, and a switchback down to B1
-  L.push(...stairs('w', 1, TH.stair, S, { topDoorTo: 'station', bottomName: 'b1' }));
+  L.push(...stairs('w', 1, TH.stair, S, { topDoorTo: 'station', bottomName: 'b1', topExtra: n === 4 ? LURE_STAIR_WINDOW : undefined }));
   // ---------------------------------------------------------------- the main lobby, beyond the Ward C doors
   // Built from reference of mid-century public hospital entrance halls: terrazzo with brass strips, two-tone gloss
   // paint with a bumper rail, a suspended acoustic ceiling with missing and stained tiles, an enquiries counter behind
@@ -405,6 +405,19 @@ function wardC(n, S) {
     } });
   return L;
 }
+
+// ------------------------------------------------------------------------------------------ v2 / The Lure, Night 4
+// A window in the top stair landing onto the east wing. The pane's material ('eastwing', registered by mods/lure) draws
+// the facade with parallax and puts its windows out, cluster by cluster, until one is left, and it blinks.
+const LURE_STAIR_WINDOW = {
+  place: { stairwin: { x: 2.4, z: 0.9, r: 1.6 }, stairpane: { x: 2.985, z: 0.9, r: 0.3 } },
+  build(B) {
+    B.box('eastwing', 2.985, 1.6, 0.9, 0.01, 0.95, 0.95, [1, 1, 1]);
+    for (const [y, h] of [[1.1, 0.06], [2.1, 0.06]]) B.box('paint', 2.97, y, 0.9, 0.05, h, 1.07, C(0x3a3d38));
+    for (const z of [0.4, 1.4]) B.box('paint', 2.97, 1.6, z, 0.05, 1.06, 0.06, C(0x3a3d38));
+    B.box('paint', 2.9, 1.06, 0.9, 0.2, 0.04, 1.1, C(0x4a4c46));   // sill
+  },
+};
 
 // ------------------------------------------------------------------------------------------ stairs (shared)
 // A switchback unit drops 3 m: flight A down to the north, a half landing, flight B back down to the south.

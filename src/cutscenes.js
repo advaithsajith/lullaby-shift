@@ -174,6 +174,12 @@ const DREAMS = {
 };
 
 import { playDream } from './mods/dreams/index.js';
+// v2 / The Lure: the in-engine endings shots (FISH-TRUE-FORM.md). Their lines live here with the rest of the cutscene text.
+import { pullback as lurePullback, roots as lureRoots } from './mods/lure/cinema.js';
+export const LURE_LINES = {
+  found: 'Below the pool there is no floor. There is a throat, and all of St. Wren’s is in it, lit, like something swallowed that has not finished going down.',
+  overgrown: 'Under the drained pool the roots do not stop at the soil. They go on down, into something pale and soft, ruled like paper.',
+};
 export const Cut = {
   speed: 1, onNudge: null,
   async dream(key, o = {}) {
@@ -213,6 +219,14 @@ export const Cut = {
       card.classList.remove('show'); await sleep(0.7);
     }
     ov.onclick = null; ov.innerHTML = '';
+  },
+  // v2 / The Lure: 'found' (the pull-back) or 'overgrown' (roots into flesh). Needs Cut.renderer (set by main.js).
+  async lure(kind, o = {}) {
+    if (!this.renderer || this.playable === false) return;
+    this.dreaming = true;
+    try { await (kind === 'found' ? lurePullback : lureRoots)({ renderer: this.renderer, line: LURE_LINES[kind], speed: this.speed, ...o }); }
+    catch (e) { console.warn('lure cinematic', e); }
+    finally { this.dreaming = false; }
   },
   clear() { const ov = $('overlay'); ov.className = ''; ov.innerHTML = ''; ov.onclick = null; }
 };

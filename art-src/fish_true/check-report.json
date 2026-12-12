@@ -1,0 +1,494 @@
+{
+ "found": {
+  "portrait": {
+   "frames": [
+    {
+     "t": 0.3,
+     "tag": "hatch",
+     "still": "art-src/fish_true/check-found-portrait-hatch.jpg",
+     "edgeVerts": 57,
+     "inFrame": 0,
+     "visibleThroughHaze": 0,
+     "hospitalBox": [
+      -30.024,
+      -12.808,
+      59.737,
+      55.908
+     ],
+     "hospitalWidthFrac": 89.761,
+     "perf": {
+      "calls": 15,
+      "tris": 31170,
+      "cine": true
+     }
+    },
+    {
+     "t": 1.6,
+     "tag": "cleared",
+     "still": "art-src/fish_true/check-found-portrait-cleared.jpg",
+     "edgeVerts": 57,
+     "inFrame": 0,
+     "visibleThroughHaze": 0,
+     "hospitalBox": [
+      -2.674,
+      -0.438,
+      1.896,
+      1.645
+     ],
+     "hospitalWidthFrac": 4.57,
+     "perf": {
+      "calls": 16,
+      "tris": 31182,
+      "cine": true
+     },
+     "warm": {
+      "warmPx": 20625,
+      "box": [
+       0,
+       0,
+       0.731,
+       0.755
+      ]
+     }
+    },
+    {
+     "t": 4.5,
+     "tag": "rise",
+     "still": "art-src/fish_true/check-found-portrait-rise.jpg",
+     "edgeVerts": 57,
+     "inFrame": 0,
+     "visibleThroughHaze": 0,
+     "hospitalBox": [
+      0.334,
+      0.414,
+      0.609,
+      0.564
+     ],
+     "hospitalWidthFrac": 0.275,
+     "perf": {
+      "calls": 17,
+      "tris": 31194,
+      "cine": true
+     }
+    },
+    {
+     "t": 8.2,
+     "tag": "eyes",
+     "still": "art-src/fish_true/check-found-portrait-eyes.jpg",
+     "edgeVerts": 57,
+     "inFrame": 0,
+     "visibleThroughHaze": 0,
+     "hospitalBox": [
+      0.45,
+      0.5,
+      0.565,
+      0.547
+     ],
+     "hospitalWidthFrac": 0.115,
+     "perf": {
+      "calls": 17,
+      "tris": 31194,
+      "cine": true
+     }
+    },
+    {
+     "t": 10.2,
+     "tag": "mouth",
+     "still": "art-src/fish_true/check-found-portrait-mouth.jpg",
+     "edgeVerts": 57,
+     "inFrame": 0,
+     "visibleThroughHaze": 0,
+     "hospitalBox": [
+      0.469,
+      0.525,
+      0.541,
+      0.553
+     ],
+     "hospitalWidthFrac": 0.072,
+     "perf": {
+      "calls": 17,
+      "tris": 31194,
+      "cine": true
+     }
+    },
+    {
+     "t": 12.4,
+     "tag": "hero",
+     "still": "art-src/fish_true/check-found-portrait-hero.jpg",
+     "edgeVerts": 57,
+     "inFrame": 0,
+     "visibleThroughHaze": 0,
+     "hospitalBox": [
+      0.475,
+      0.549,
+      0.532,
+      0.572
+     ],
+     "hospitalWidthFrac": 0.057,
+     "perf": {
+      "calls": 17,
+      "tris": 31194,
+      "cine": true
+     },
+     "warm": {
+      "warmPx": 102,
+      "box": [
+       0.479,
+       0.55,
+       0.528,
+       0.57
+      ]
+     }
+    }
+   ],
+   "maxEdgeVisible": 0,
+   "errors": []
+  },
+  "landscape": {
+   "frames": [
+    {
+     "t": 0.3,
+     "tag": "hatch",
+     "still": "art-src/fish_true/check-found-landscape-hatch.jpg",
+     "edgeVerts": 57,
+     "inFrame": 0,
+     "visibleThroughHaze": 0,
+     "hospitalBox": [
+      -20.533,
+      -27.572,
+      15.452,
+      17.24
+     ],
+     "hospitalWidthFrac": 35.985,
+     "perf": {
+      "calls": 15,
+      "tris": 31170,
+      "cine": true
+     }
+    },
+    {
+     "t": 1.6,
+     "tag": "cleared",
+     "still": "art-src/fish_true/check-found-landscape-cleared.jpg",
+     "edgeVerts": 57,
+     "inFrame": 0,
+     "visibleThroughHaze": 0,
+     "hospitalBox": [
+      -1.229,
+      -1.508,
+      1.212,
+      3.265
+     ],
+     "hospitalWidthFrac": 2.441,
+     "perf": {
+      "calls": 16,
+      "tris": 31182,
+      "cine": true
+     },
+     "warm": {
+      "warmPx": 15059,
+      "box": [
+       0.135,
+       0,
+       0.592,
+       0.997
+      ]
+     }
+    },
+    {
+     "t": 4.5,
+     "tag": "rise",
+     "still": "art-src/fish_true/check-found-landscape-rise.jpg",
+     "edgeVerts": 57,
+     "inFrame": 0,
+     "visibleThroughHaze": 0,
+     "hospitalBox": [
+      0.437,
+      0.347,
+      0.541,
+      0.614
+     ],
+     "hospitalWidthFrac": 0.104,
+     "perf": {
+      "calls": 17,
+      "tris": 31194,
+      "cine": true
+     }
+    },
+    {
+     "t": 8.2,
+     "tag": "eyes",
+     "still": "art-src/fish_true/check-found-landscape-eyes.jpg",
+     "edgeVerts": 57,
+     "inFrame": 0,
+     "visibleThroughHaze": 0,
+     "hospitalBox": [
+      0.481,
+      0.5,
+      0.525,
+      0.583
+     ],
+     "hospitalWidthFrac": 0.044,
+     "perf": {
+      "calls": 17,
+      "tris": 31194,
+      "cine": true
+     }
+    },
+    {
+     "t": 10.2,
+     "tag": "mouth",
+     "still": "art-src/fish_true/check-found-landscape-mouth.jpg",
+     "edgeVerts": 57,
+     "inFrame": 0,
+     "visibleThroughHaze": 0,
+     "hospitalBox": [
+      0.488,
+      0.538,
+      0.516,
+      0.59
+     ],
+     "hospitalWidthFrac": 0.028,
+     "perf": {
+      "calls": 17,
+      "tris": 31194,
+      "cine": true
+     }
+    },
+    {
+     "t": 12.4,
+     "tag": "hero",
+     "still": "art-src/fish_true/check-found-landscape-hero.jpg",
+     "edgeVerts": 57,
+     "inFrame": 0,
+     "visibleThroughHaze": 0,
+     "hospitalBox": [
+      0.49,
+      0.576,
+      0.513,
+      0.617
+     ],
+     "hospitalWidthFrac": 0.023,
+     "perf": {
+      "calls": 17,
+      "tris": 31194,
+      "cine": true
+     },
+     "warm": {
+      "warmPx": 74,
+      "box": [
+       0.492,
+       0.582,
+       0.511,
+       0.613
+      ]
+     }
+    }
+   ],
+   "maxEdgeVisible": 0,
+   "errors": []
+  }
+ },
+ "grate": {
+  "portrait": {
+   "stills": [
+    "art-src/fish_true/check-grate-portrait-open.jpg",
+    "art-src/fish_true/check-grate-portrait-shut.jpg"
+   ],
+   "camPos": [
+    -12.7,
+    1.21,
+    -76.4
+   ],
+   "eyeBoxPx": {
+    "w": 638,
+    "h": 637,
+    "x0": -130,
+    "x1": 509
+   },
+   "openingBoxPx": {
+    "w": 387,
+    "h": 225,
+    "x0": 2,
+    "x1": 389
+   },
+   "eyeWidthPx": 638,
+   "openingWidthPx": 387,
+   "perf": {
+    "calls": 42,
+    "tris": 233692,
+    "gpuSubmitMs": 3.6,
+    "cpuMs": 10.1,
+    "pr": 1
+   },
+   "close": 0,
+   "msFromTorchToShut": 744,
+   "gameSecondsLitToShut": 0.3,
+   "eyeWiderThanOpening": true,
+   "errors": [
+    "console: THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: MeshStandardMaterial\n\nProgram Info Log: Fragment shader is not compiled.\n\nFRAGMENT\n\nERROR: 0:1703: 'uBig' : undeclared identifier\nERROR: 0:1704: 'uBig' : undeclared identifier\nERROR: 0:2054: 'uBig' : undeclared identifier\n\n  1698:           vec2 g = vec2(sn(vUv * 180.0) - 0.5, sn(vUv * 180.0 + 9.0) - 0.5) * 0.25;   // pores\n  1699:           g.y += fing * jb * cos(suv.y * 260.0) * 0.35;                                   // crease ridges\n  1700:           g += dd * drop * 3.0;                                                            // beads\n  1701:           vec3 mapN = normalize(vec3(-g, 1.0));\n  1702:           vec3 nP = Tt * (mapN.x * sc) + Bb * (mapN.y * sc) + Nn * mapN.z; float nl = dot(nP, nP);\n> 1703:           normal = (nl > 1e-12 && nl < uBig) ? nP * inversesqrt(nl) : Nn;\n  1704:           float nn = dot(normal, normal); if (!(nn > 1e-6 && nn < uBig)) normal = vec3(0.0, 0.0, 1.0);\n  1705:         }\n  1706: #ifdef USE_CLEARCOAT\n  1707: \tvec3 clearcoatNormal = nonPerturbedNormal;\n  1708: #endif\n  1709: #ifdef USE_CLEARCOAT_NORMALMAP",
+    "console: THREE.WebGLProgram: Shader Error 1282 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: MeshStandardMaterial\n\nProgram Info Log: Fragment shader is not compiled.\n\nFRAGMENT\n\nERROR: 0:1703: 'uBig' : undeclared identifier\nERROR: 0:1704: 'uBig' : undeclared identifier\nERROR: 0:2046: 'uBig' : undeclared identifier\n\n  1698:           vec2 g = vec2(sn(vUv * 180.0) - 0.5, sn(vUv * 180.0 + 9.0) - 0.5) * 0.25;   // pores\n  1699:           g.y += fing * jb * cos(suv.y * 260.0) * 0.35;                                   // crease ridges\n  1700:           g += dd * drop * 3.0;                                                            // beads\n  1701:           vec3 mapN = normalize(vec3(-g, 1.0));\n  1702:           vec3 nP = Tt * (mapN.x * sc) + Bb * (mapN.y * sc) + Nn * mapN.z; float nl = dot(nP, nP);\n> 1703:           normal = (nl > 1e-12 && nl < uBig) ? nP * inversesqrt(nl) : Nn;\n  1704:           float nn = dot(normal, normal); if (!(nn > 1e-6 && nn < uBig)) normal = vec3(0.0, 0.0, 1.0);\n  1705:         }\n  1706: #ifdef USE_CLEARCOAT\n  1707: \tvec3 clearcoatNormal = nonPerturbedNormal;\n  1708: #endif\n  1709: #ifdef USE_CLEARCOAT_NORMALMAP"
+   ]
+  },
+  "landscape": {
+   "stills": [
+    "art-src/fish_true/check-grate-landscape-open.jpg",
+    "art-src/fish_true/check-grate-landscape-shut.jpg"
+   ],
+   "camPos": [
+    -12.7,
+    1.21,
+    -76.4
+   ],
+   "eyeBoxPx": {
+    "w": 317,
+    "h": 316,
+    "x0": 261,
+    "x1": 578
+   },
+   "openingBoxPx": {
+    "w": 193,
+    "h": 112,
+    "x0": 326,
+    "x1": 519
+   },
+   "eyeWidthPx": 317,
+   "openingWidthPx": 193,
+   "perf": {
+    "calls": 50,
+    "tris": 233708,
+    "gpuSubmitMs": 7.1,
+    "cpuMs": 14.6,
+    "pr": 1
+   },
+   "close": 0,
+   "msFromTorchToShut": 751,
+   "gameSecondsLitToShut": 0.3,
+   "eyeWiderThanOpening": true,
+   "errors": [
+    "console: THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: MeshStandardMaterial\n\nProgram Info Log: Fragment shader is not compiled.\n\nFRAGMENT\n\nERROR: 0:1703: 'uBig' : undeclared identifier\nERROR: 0:1704: 'uBig' : undeclared identifier\nERROR: 0:2054: 'uBig' : undeclared identifier\n\n  1698:           vec2 g = vec2(sn(vUv * 180.0) - 0.5, sn(vUv * 180.0 + 9.0) - 0.5) * 0.25;   // pores\n  1699:           g.y += fing * jb * cos(suv.y * 260.0) * 0.35;                                   // crease ridges\n  1700:           g += dd * drop * 3.0;                                                            // beads\n  1701:           vec3 mapN = normalize(vec3(-g, 1.0));\n  1702:           vec3 nP = Tt * (mapN.x * sc) + Bb * (mapN.y * sc) + Nn * mapN.z; float nl = dot(nP, nP);\n> 1703:           normal = (nl > 1e-12 && nl < uBig) ? nP * inversesqrt(nl) : Nn;\n  1704:           float nn = dot(normal, normal); if (!(nn > 1e-6 && nn < uBig)) normal = vec3(0.0, 0.0, 1.0);\n  1705:         }\n  1706: #ifdef USE_CLEARCOAT\n  1707: \tvec3 clearcoatNormal = nonPerturbedNormal;\n  1708: #endif\n  1709: #ifdef USE_CLEARCOAT_NORMALMAP",
+    "console: THREE.WebGLProgram: Shader Error 1282 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: MeshStandardMaterial\n\nProgram Info Log: Fragment shader is not compiled.\n\nFRAGMENT\n\nERROR: 0:1703: 'uBig' : undeclared identifier\nERROR: 0:1704: 'uBig' : undeclared identifier\nERROR: 0:2046: 'uBig' : undeclared identifier\n\n  1698:           vec2 g = vec2(sn(vUv * 180.0) - 0.5, sn(vUv * 180.0 + 9.0) - 0.5) * 0.25;   // pores\n  1699:           g.y += fing * jb * cos(suv.y * 260.0) * 0.35;                                   // crease ridges\n  1700:           g += dd * drop * 3.0;                                                            // beads\n  1701:           vec3 mapN = normalize(vec3(-g, 1.0));\n  1702:           vec3 nP = Tt * (mapN.x * sc) + Bb * (mapN.y * sc) + Nn * mapN.z; float nl = dot(nP, nP);\n> 1703:           normal = (nl > 1e-12 && nl < uBig) ? nP * inversesqrt(nl) : Nn;\n  1704:           float nn = dot(normal, normal); if (!(nn > 1e-6 && nn < uBig)) normal = vec3(0.0, 0.0, 1.0);\n  1705:         }\n  1706: #ifdef USE_CLEARCOAT\n  1707: \tvec3 clearcoatNormal = nonPerturbedNormal;\n  1708: #endif\n  1709: #ifdef USE_CLEARCOAT_NORMALMAP"
+   ]
+  }
+ },
+ "overgrown": {
+  "portrait": {
+   "still": "art-src/fish_true/check-overgrown-portrait.jpg",
+   "perf": {
+    "calls": 30,
+    "tris": 11554,
+    "cine": true
+   },
+   "errors": []
+  },
+  "landscape": {
+   "still": "art-src/fish_true/check-overgrown-landscape.jpg",
+   "perf": {
+    "calls": 36,
+    "tris": 11596,
+    "cine": true
+   },
+   "errors": []
+  }
+ },
+ "eastwing": {
+  "landscape": {
+   "warp": {
+    "x": 2.4,
+    "z": 0.9,
+    "y": 0
+   },
+   "stills": [
+    "art-src/fish_true/check-eastwing-landscape-lit.jpg",
+    "art-src/fish_true/check-eastwing-landscape-clusters.jpg",
+    "art-src/fish_true/check-eastwing-landscape-last.jpg",
+    "art-src/fish_true/check-eastwing-landscape-blink.jpg"
+   ],
+   "perf": {
+    "calls": 62,
+    "tris": 179022,
+    "gpuSubmitMs": 1.1,
+    "cpuMs": 20.1,
+    "pr": 1
+   },
+   "errors": [
+    "console: THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: MeshStandardMaterial\n\nProgram Info Log: Fragment shader is not compiled.\n\nFRAGMENT\n\nERROR: 0:1703: 'uBig' : undeclared identifier\nERROR: 0:1704: 'uBig' : undeclared identifier\nERROR: 0:2038: 'uBig' : undeclared identifier\n\n  1698:           vec2 g = vec2(sn(vUv * 180.0) - 0.5, sn(vUv * 180.0 + 9.0) - 0.5) * 0.25;   // pores\n  1699:           g.y += fing * jb * cos(suv.y * 260.0) * 0.35;                                   // crease ridges\n  1700:           g += dd * drop * 3.0;                                                            // beads\n  1701:           vec3 mapN = normalize(vec3(-g, 1.0));\n  1702:           vec3 nP = Tt * (mapN.x * sc) + Bb * (mapN.y * sc) + Nn * mapN.z; float nl = dot(nP, nP);\n> 1703:           normal = (nl > 1e-12 && nl < uBig) ? nP * inversesqrt(nl) : Nn;\n  1704:           float nn = dot(normal, normal); if (!(nn > 1e-6 && nn < uBig)) normal = vec3(0.0, 0.0, 1.0);\n  1705:         }\n  1706: #ifdef USE_CLEARCOAT\n  1707: \tvec3 clearcoatNormal = nonPerturbedNormal;\n  1708: #endif\n  1709: #ifdef USE_CLEARCOAT_NORMALMAP"
+   ]
+  },
+  "portrait": {
+   "warp": {
+    "x": 2.4,
+    "z": 0.9,
+    "y": 0
+   },
+   "stills": [
+    "art-src/fish_true/check-eastwing-portrait-lit.jpg",
+    "art-src/fish_true/check-eastwing-portrait-clusters.jpg",
+    "art-src/fish_true/check-eastwing-portrait-last.jpg",
+    "art-src/fish_true/check-eastwing-portrait-blink.jpg"
+   ],
+   "perf": {
+    "calls": 51,
+    "tris": 177850,
+    "gpuSubmitMs": 1.3,
+    "cpuMs": 22.8,
+    "pr": 1
+   },
+   "errors": [
+    "console: THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: MeshStandardMaterial\n\nProgram Info Log: Fragment shader is not compiled.\n\nFRAGMENT\n\nERROR: 0:1703: 'uBig' : undeclared identifier\nERROR: 0:1704: 'uBig' : undeclared identifier\nERROR: 0:2038: 'uBig' : undeclared identifier\n\n  1698:           vec2 g = vec2(sn(vUv * 180.0) - 0.5, sn(vUv * 180.0 + 9.0) - 0.5) * 0.25;   // pores\n  1699:           g.y += fing * jb * cos(suv.y * 260.0) * 0.35;                                   // crease ridges\n  1700:           g += dd * drop * 3.0;                                                            // beads\n  1701:           vec3 mapN = normalize(vec3(-g, 1.0));\n  1702:           vec3 nP = Tt * (mapN.x * sc) + Bb * (mapN.y * sc) + Nn * mapN.z; float nl = dot(nP, nP);\n> 1703:           normal = (nl > 1e-12 && nl < uBig) ? nP * inversesqrt(nl) : Nn;\n  1704:           float nn = dot(normal, normal); if (!(nn > 1e-6 && nn < uBig)) normal = vec3(0.0, 0.0, 1.0);\n  1705:         }\n  1706: #ifdef USE_CLEARCOAT\n  1707: \tvec3 clearcoatNormal = nonPerturbedNormal;\n  1708: #endif\n  1709: #ifdef USE_CLEARCOAT_NORMALMAP"
+   ]
+  }
+ },
+ "gills": {
+  "portrait": {
+   "warp": {
+    "x": 27.5,
+    "z": 38.2,
+    "y": 0
+   },
+   "stills": [
+    "art-src/fish_true/check-gills-portrait-torchoff-a.jpg",
+    "art-src/fish_true/check-gills-portrait-torchoff-b.jpg",
+    "art-src/fish_true/check-gills-portrait-torchon.jpg",
+    "art-src/fish_true/check-gills-portrait-debug-near.jpg"
+   ],
+   "uGillTorchOff": 0.746,
+   "uGillTorchOn": 0.041,
+   "perf": {
+    "calls": 115,
+    "tris": 183116,
+    "gpuSubmitMs": 1.4,
+    "cpuMs": 7.4,
+    "pr": 1
+   },
+   "errors": [
+    "console: THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: MeshStandardMaterial\n\nProgram Info Log: Fragment shader is not compiled.\n\nFRAGMENT\n\nERROR: 0:1703: 'uBig' : undeclared identifier\nERROR: 0:1704: 'uBig' : undeclared identifier\nERROR: 0:2038: 'uBig' : undeclared identifier\n\n  1698:           vec2 g = vec2(sn(vUv * 180.0) - 0.5, sn(vUv * 180.0 + 9.0) - 0.5) * 0.25;   // pores\n  1699:           g.y += fing * jb * cos(suv.y * 260.0) * 0.35;                                   // crease ridges\n  1700:           g += dd * drop * 3.0;                                                            // beads\n  1701:           vec3 mapN = normalize(vec3(-g, 1.0));\n  1702:           vec3 nP = Tt * (mapN.x * sc) + Bb * (mapN.y * sc) + Nn * mapN.z; float nl = dot(nP, nP);\n> 1703:           normal = (nl > 1e-12 && nl < uBig) ? nP * inversesqrt(nl) : Nn;\n  1704:           float nn = dot(normal, normal); if (!(nn > 1e-6 && nn < uBig)) normal = vec3(0.0, 0.0, 1.0);\n  1705:         }\n  1706: #ifdef USE_CLEARCOAT\n  1707: \tvec3 clearcoatNormal = nonPerturbedNormal;\n  1708: #endif\n  1709: #ifdef USE_CLEARCOAT_NORMALMAP"
+   ]
+  },
+  "landscape": {
+   "warp": {
+    "x": 27.5,
+    "z": 38.2,
+    "y": 0
+   },
+   "stills": [
+    "art-src/fish_true/check-gills-landscape-torchoff-a.jpg",
+    "art-src/fish_true/check-gills-landscape-torchoff-b.jpg",
+    "art-src/fish_true/check-gills-landscape-torchon.jpg",
+    "art-src/fish_true/check-gills-landscape-debug-near.jpg"
+   ],
+   "uGillTorchOff": 0.704,
+   "uGillTorchOn": 0.049,
+   "perf": {
+    "calls": 140,
+    "tris": 187030,
+    "gpuSubmitMs": 1.3,
+    "cpuMs": 9.4,
+    "pr": 1
+   },
+   "errors": [
+    "console: THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: MeshStandardMaterial\n\nProgram Info Log: Fragment shader is not compiled.\n\nFRAGMENT\n\nERROR: 0:1703: 'uBig' : undeclared identifier\nERROR: 0:1704: 'uBig' : undeclared identifier\nERROR: 0:2038: 'uBig' : undeclared identifier\n\n  1698:           vec2 g = vec2(sn(vUv * 180.0) - 0.5, sn(vUv * 180.0 + 9.0) - 0.5) * 0.25;   // pores\n  1699:           g.y += fing * jb * cos(suv.y * 260.0) * 0.35;                                   // crease ridges\n  1700:           g += dd * drop * 3.0;                                                            // beads\n  1701:           vec3 mapN = normalize(vec3(-g, 1.0));\n  1702:           vec3 nP = Tt * (mapN.x * sc) + Bb * (mapN.y * sc) + Nn * mapN.z; float nl = dot(nP, nP);\n> 1703:           normal = (nl > 1e-12 && nl < uBig) ? nP * inversesqrt(nl) : Nn;\n  1704:           float nn = dot(normal, normal); if (!(nn > 1e-6 && nn < uBig)) normal = vec3(0.0, 0.0, 1.0);\n  1705:         }\n  1706: #ifdef USE_CLEARCOAT\n  1707: \tvec3 clearcoatNormal = nonPerturbedNormal;\n  1708: #endif\n  1709: #ifdef USE_CLEARCOAT_NORMALMAP"
+   ]
+  }
+ }
+}
