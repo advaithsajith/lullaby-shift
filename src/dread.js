@@ -153,7 +153,7 @@ export function createDread(ctx) {
     ctx.drawPhone();
   }
   camBtn.onclick = e => { e.stopPropagation(); A.unlock && A.unlock(); if (!G.paused) setCam(!D.cam); };
-  addEventListener('keydown', e => { if (e.code === 'KeyV' && !G.paused) setCam(!D.cam); });
+  addEventListener('keydown', e => { if (e.code === 'KeyB' && !G.paused) setCam(!D.cam); });
   function renderRear() {
     camera.getWorldPosition(tmpV); camera.getWorldQuaternion(tmpQ);
     rearCam.position.copy(tmpV); rearCam.quaternion.copy(tmpQ).multiply(flipQ); rearCam.rotateX(-.06);
