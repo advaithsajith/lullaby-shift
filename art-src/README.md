@@ -7,6 +7,7 @@ stills that were approved.
 | Folder | What | Status |
 |---|---|---|
 | `creature_lods/` | LOD 1 and LOD 2 for the Fish and Hale, from the game's own exported models | Built and checked; two issues open (docs/v2/GRAPHICS.md item 2) |
+| `tileables/` | Six seamless 256² albedo + normal pairs (paper scales, wet plaster, terrazzo, concrete, pool tile, zinc) baked from Blender node shaders into `src/mods/world/tileables-data.js`; `check.mjs` renders the torch and Night 3 check stills | Built and checked Dec 12 (GRAPHICS item 4) |
 | `lure_reveal/` | Reference frames for The Lure: the reveal's hero frame (`ref_frame.py`) and the pool-grate eye (`ref_grate.py`), with briefs | First stills rendered Dec 8, waiting for approval |
 
 Workflow:

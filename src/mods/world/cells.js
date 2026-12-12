@@ -2,6 +2,7 @@
 // Ward C uses the map's own coordinates (lullaby-shift-map.html, 1 map unit = 10 cm), so the ordinary
 // layout is the real one; the impossible parts are only in the links.
 import { rectFloor } from './build.js';
+import { paperWall } from './tileables.js';   // v2: Night 3 paper wall
 import * as THREE from 'three';
 
 const PI = Math.PI;
@@ -477,7 +478,11 @@ function basement(n, S) {
     } });
   const lockerBuild = (B, S, loops) => {
     W(B, 7, 1.5, 31, 4.5);
-    for (let x = 7.6; x < 30.6; x += 0.5) { locker(B, x, 1.78, 0, 1.85); locker(B, x, 4.22, PI, 1.85); }
+    // v2, Night 3 "The walls are paper" (FISH-TRUE-FORM.md): on the third pass, a run of north lockers is gone and the wall
+    // behind them is overlapping damp ruled pages, faintly lifting (tileables.js). Gentle Mode keeps it: no gore.
+    const paper = n === 3 && loops >= 2, inPaper = x => paper && x > 17.3 && x < 20.9;
+    for (let x = 7.6; x < 30.6; x += 0.5) { if (!inPaper(x)) locker(B, x, 1.78, 0, 1.85); locker(B, x, 4.22, PI, 1.85); }
+    if (paper) paperWall(B, 17.35, 1.515, 20.85, 1.515, 0, 2.6, 0, 1);
     for (let x = 10; x < 30; x += 5) { B.box('wood', x, 0.42, 2.38, 1.8, 0.06, 0.32, C(0x6a5440), { solid: true }); for (const s of [-0.7, 0.7]) B.box('metal', x + s, 0.2, 2.38, 0.05, 0.4, 0.28, C(0x555555)); }
     pipe(B, 7, 1.7, 31, 1.7, 2.45, 0.07); pipe(B, 7, 4.3, 31, 4.3, 2.4, 0.05, 0x6b3c1c);
     tubes(B, 7, 1.5, 31, 4.5, 2.55, 'z', 3.4, S, { dead: Math.min(0.9, 0.3 + loops * 0.18), bad: 0.6 });
