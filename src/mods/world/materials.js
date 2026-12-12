@@ -443,12 +443,12 @@ export function rainMaterial(color = 0xb8c8c0, opacity = 0.35) {
   });
 }
 
-// Blinking glow points: peenie wallies (green), a call-bell lamp (red), the amber streetlight bulb.
+// Blinking glow points: peenie wallies (green), a call-bell lamp (red), the amber streetlight bulb, EXIT-sign haze (3).
 export function glowMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTime: U.uTime, uPx: { value: Math.min(2, window.devicePixelRatio || 1) } },
     vertexShader: /* glsl */`
-      attribute vec3 aG; uniform float uTime; uniform float uPx; varying float vA; varying vec3 vC;
+      attribute vec3 aG; uniform float uTime; uniform float uPx; varying float vA; varying vec3 vC; varying float vK;
       #include <common>
       #include <fog_pars_vertex>
       void main(){
@@ -456,15 +456,22 @@ export function glowMaterial() {
         float blink = ci < 0.5 ? smoothstep(0.55, 1.0, sin(uTime * (0.9 + ph) + ph * 40.0)) : (ci < 1.5 ? step(0.0, sin(uTime * 6.0)) : 1.0);
         vec3 p = position; if (ci < 0.5) { p.x += sin(uTime * 0.3 + ph * 9.0) * 0.25; p.y += sin(uTime * 0.21 + ph * 5.0) * 0.15; p.z += cos(uTime * 0.27 + ph * 7.0) * 0.25; }
         vA = 0.15 + 0.85 * blink; vC = ci < 0.5 ? vec3(0.55, 1.0, 0.45) : (ci < 1.5 ? vec3(1.0, 0.15, 0.1) : vec3(1.0, 0.7, 0.35));
+        // v2 look pass: colour 3 is a lit EXIT sign's haze: green, steady, with a rare short dip; no hot core (the sign
+        // face is the bright thing, this is only the air in front of it)
+        vK = 1.0; if (ci > 2.5) { vC = vec3(0.3, 1.0, 0.45); vK = 0.0; vA = 1.0 - 0.6 * step(0.96, fract(sin(floor(uTime * 9.0) + ph * 17.0) * 43758.5)); }
         vec4 mvPosition = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition;
         gl_PointSize = clamp(sz * 600.0 * uPx / -mvPosition.z, 1.0, 24.0);
         #include <fog_vertex>
       }`,
     fragmentShader: /* glsl */`
-      varying float vA; varying vec3 vC;
+      varying float vA; varying vec3 vC; varying float vK;
       #include <common>
       #include <fog_pars_fragment>
-      void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; gl_FragColor = vec4(vC * (1.4 - d * 2.0), vA * (1.0 - d * 2.0));
+      void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard;
+        // v2 look pass (cinema skill: no flat uniform halo): a small hot core that blooms, then thin haze falling off
+        // fast, reaching zero at the sprite's edge. v1 was a filled disc with a linear ramp, which read as a flat blob.
+        float core = exp(-d * d * 40.0), haze = exp(-d * 4.0) * (1.0 - d);
+        gl_FragColor = vec4(vC * (core * 1.8 * vK + haze * (0.35 + 0.25 * (1.0 - vK))), vA);
       #ifdef USE_FOG
         #ifdef FOG_EXP2
           float ffog = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
@@ -677,6 +684,9 @@ const SIGNS = {};
 export function signMaterial(text, o) {
   const k = text + JSON.stringify(o || {});
   if (!SIGNS[k]) SIGNS[k] = surface({ map: null, wet: 0.2, shininess: 40 }), SIGNS[k].map = signTex(text, o);
+  // v2 look pass: o.lit makes a lightbox sign (EXIT). The face lights itself through its own texture, so only the pale
+  // letters pass the bloom threshold: a thin bright edge on the glyphs, not a halo over the whole sign.
+  if (o && o.lit && !SIGNS[k].emissiveMap) { SIGNS[k].emissiveMap = SIGNS[k].map; SIGNS[k].emissive.setScalar(o.lit); }
   return SIGNS[k];
 }
 export function setInk(v) { const p = palette(); p.ink.opacity = v; }
