@@ -12,6 +12,11 @@ import { createMovement } from './mods/movement.js';
 import { createFauna } from './mods/fauna/index.js';
 import { Cut } from './cutscenes.js';
 import { NIGHTS, ending } from './story.js';
+import { createMechanics } from './mechanics.js';
+import { createDread } from './dread.js';
+import { createGoop } from './goop.js';
+import { createScenes } from './scenes.js';
+import { createMinimap } from './minimap.js';
 import { createLure } from './mods/lure/index.js';   // v2 / The Lure (the Fish's true form) beats
 
 const $ = id => document.getElementById(id);
@@ -36,7 +41,7 @@ const photoRT = new THREE.WebGLRenderTarget(300, 400);
 const P = { wet: 0, x: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vz: 0, bob: 0, speed01: 0, turn: 0, ex: 0, fear: 0, sweat: 0, held: 0, lastStep: 0, still: 0 };
 const G = { night: 1, t: 0, battery: 100, torch: false, raised: false, gentle: store.get('gentle', false), mic: 'off', paused: true, flags: { trust: 0, bells: 0, stalker: 0, confessed: false, haleHeard: false, shears: false, inkwell: false }, tasks: [], calls: [], frozen: 0, threads: { rota: [], ellie: [], unknown: [] }, view: 'home', notify: null, choice: null, tok: 0 };
 window.__G = G; window.__P = P; window.__H = () => hale && { x: +hale.g.position.x.toFixed(1), z: +hale.g.position.z.toFixed(1), mode: hunt.mode, on: hunt.on, cool: hunt.cool, t: +ch.t.toFixed(1) };
-let fishM = null, world, body, A = wrapAudio(createAudio()), mara, hale = null, rain = null, leavesMesh = null;
+let mech = null, dread = null, goop = null, scenes = null, minimap = null, fishM = null, world, body, A = wrapAudio(createAudio()), mara, hale = null, rain = null, leavesMesh = null;
 
 // the audio module plus the phone's own buzz
 function wrapAudio(a) {
@@ -93,9 +98,12 @@ function drawPhone() {
   const cv = body.phone.canvas, c = cv.getContext('2d'), W = cv.width, H = cv.height; hits = [];
   const dead = G.battery <= 0;
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H); if (dead) { body.phone.markDirty(); return; }
+  const camOn = G.view === 'cam' && dread && dread.drawCam(c, W, H);
   c.fillStyle = 'rgba(235,240,232,.85)'; c.font = '600 30px system-ui,sans-serif'; c.textBaseline = 'top'; c.fillText(clock(), 34, 26);
   const bw = 54; c.strokeStyle = 'rgba(235,240,232,.8)'; c.lineWidth = 3; c.strokeRect(W - 34 - bw, 30, bw, 24); c.fillStyle = G.battery < 20 ? '#e0554a' : 'rgba(235,240,232,.85)'; c.fillRect(W - 31 - bw, 33, (bw - 6) * G.battery / 100, 18);
-  if (G.view === 'home') {
+  if (camOn) { /* front camera drawn above */ }
+  else if (G.view === 'map' && minimap) minimap.drawPhone(c, W, H);
+  else if (G.view === 'home') {
     c.textAlign = 'center'; c.fillStyle = '#e8eee4'; c.font = '200 150px system-ui,sans-serif'; c.fillText(clock(), W / 2, 170); c.font = '400 30px system-ui,sans-serif'; c.fillStyle = 'rgba(232,238,228,.6)'; c.fillText('Night ' + G.night + ' · Ward C', W / 2, 345);
     // tonight: up to three of her own reminders, the first with a pager-style distance
     let ty = 405; const open = G.tasks.filter(t => !t.done).slice(0, 3), shown = [...G.tasks.filter(t => t.done), ...open].slice(-4);
@@ -127,6 +135,7 @@ function drawPhone() {
       rr(c, bx3, y, bw3, it.h, 30); c.fillStyle = it.out ? '#2f6f62' : who === 'unknown' ? '#3b2a2a' : '#34383a'; c.fill(); c.fillStyle = '#eef2ec'; it.lines.forEach((l, j) => c.fillText(l, bx3 + 24, y + 17 + j * 52)); }
     if (G.typing === who) { c.fillStyle = 'rgba(232,238,228,.5)'; c.font = '400 30px system-ui'; c.fillText(NAMES[who] + ' is typing…', 34, bottom - 4 > 200 ? bottom - 2 : 200); }
   }
+  goop && goop.smearPhone(c, W, H);
   body.phone.markDirty();
 }
 function phoneTap(x, y) { const r = body.phone.screenRect && body.phone.screenRect(); if (!r || !G.choice || G.choice.who !== G.view) return false; const cv = body.phone.canvas, u = (x - r.x) / r.w * cv.width, v = (y - r.y) / r.h * cv.height; if (u < 0 || v < 0 || u > cv.width || v > cv.height) return false; const h = hits.find(h => u >= h.x && u <= h.x + h.w && v >= h.y && v <= h.y + h.h); if (h) { pick(h.i); return true; } return true; }
@@ -232,9 +241,9 @@ const api = {
       const m = typeof l === 'string' ? { text: l } : l; G.threads[who].push(m); A.sting('buzz'); body.phone.buzz(); navigator.vibrate && navigator.vibrate([60, 60, 60]);
       if (G.raised && !G.choice) G.view = who; if (!(G.raised && G.view === who)) { G.notify = { who, text: m.img ? 'sent a photo' : m.ill ? '…' : m.text }; $('phonebtn').classList.add('ping'); } drawPhone(); }
   },
-  choose(who, opts) { return new Promise(res => { if (G.raised) G.view = who; G.choice = { who, opts, res: async i => { const o = opts[i]; if (!o.silent) G.threads[who].push({ text: o.label, out: true }); o.fx && o.fx(); drawPhone(); if (o.reply) await api.msg(who, o.reply); res(i); } }; if (!(G.raised && G.view === who)) { G.notify = G.notify || { who, text: 'waiting for your reply' }; $('phonebtn').classList.add('ping'); } drawPhone(); renderChoices(); }); },
+  choose(who, opts) { return new Promise(res => { if (G.raised) G.view = who; G.choice = { who, opts, res: async i => { const o = opts[i]; if (!o.silent) G.threads[who].push({ text: o.label, out: true }); o.fx && o.fx(); if (mech && o.deny) mech.deny(o.deny); if (mech && o.admit) mech.admit(o.admit, o.admit === 'all'); drawPhone(); if (o.reply) await api.msg(who, o.reply); res(i); } }; if (!(G.raised && G.view === who)) { G.notify = G.notify || { who, text: 'waiting for your reply' }; $('phonebtn').classList.add('ping'); } drawPhone(); renderChoices(); }); },
   interact(where, label, fn, o = {}) { const p = typeof where === 'string' ? placeOf(where) : where; if (!p) { console.warn('no place', where); return new Promise(() => {}); } const dx = o.dx || 0, dz = o.dz || 0; return new Promise(res => addInteract({ get x() { return p.x + dx; }, set x(v) {}, get z() { return p.z + dz; }, set z(v) {}, get y() { return p.y; }, r: o.r || 1.7, label, hold: o.hold, once: o.once, fn: () => { const v = fn && fn(); res(v); } })); },
-  bell(name, sec, opts = {}) { const p = placeOf(name); const tok = G.tok; const lamp = bellLamp(p); P.fear = Math.min(1, P.fear + .15); const call = { name, p, label: PLACE_NAMES[name] || name }; G.calls.push(call); api.page('Nurse call: ' + call.label); if (!opts.quiet) sub('A call bell. ' + call.label + '.', '', 2.2); const end = v => { G.calls = G.calls.filter(c => c !== call); drawPhone(); return v; }; return new Promise(res0 => { const res = v => res0(end(v)); let t = 0, ring = 0; const tick = () => { if (tok !== G.tok) { scene.remove(lamp); return; } t += .25 * SPEED; ring -= .25 * SPEED; if (Math.hypot(P.x - p.x, P.z - p.z) < (p.r || 2) + .5) { scene.remove(lamp); return res(true); } if (t >= sec) { scene.remove(lamp); return res(false); } lamp.children[1].intensity = (Math.floor(t * 2) % 2 ? 3 : .6); lamp.children[0].material.uniforms.uOn.value = lamp.children[1].intensity / 3; if (ring <= 0) { A.playAt('bell', p.x, p.z); ring = opts.fast ? 1.1 : 2.2; } setTimeout(tick, 250); }; tick(); }); },
+  bell(name, sec, opts = {}) { if (mech && mech.isLost(name) && !opts.until) return mech.lostBell(name, sec); const p = placeOf(name); const tok = G.tok; const lamp = bellLamp(p); P.fear = Math.min(1, P.fear + .15); const call = { name, p, label: PLACE_NAMES[name] || name }; G.calls.push(call); api.page('Nurse call: ' + call.label); if (!opts.quiet) sub('A call bell. ' + call.label + '.', '', 2.2); const end = v => { G.calls = G.calls.filter(c => c !== call); drawPhone(); return v; }; return new Promise(res0 => { const res = v => res0(end(v)); let t = 0, ring = 0; const tick = () => { if (tok !== G.tok) { scene.remove(lamp); return; } t += .25 * SPEED; ring -= .25 * SPEED; if (opts.until && opts.until()) { scene.remove(lamp); return res(false); } if (Math.hypot(P.x - p.x, P.z - p.z) < (p.r || 2) + .5) { scene.remove(lamp); return res(true); } if (t >= sec) { scene.remove(lamp); return res(false); } lamp.children[1].intensity = (Math.floor(t * 2) % 2 ? 3 : .6); lamp.children[0].material.uniforms.uOn.value = lamp.children[1].intensity / 3; if (ring <= 0) { A.playAt('bell', p.x, p.z); ring = opts.fast ? 1.1 : 2.2; } setTimeout(tick, 250); }; tick(); }); },
   async photo(dist = 2.6, withHale = false) { if (withHale) { if (!hale) placeHaleBehind(10); hale.g.position.set(P.x + Math.sin(P.yaw) * .9, P.fy || 0, P.z + Math.cos(P.yaw) * .9); hale.g.rotation.y = P.yaw; } mara.visible = true; const fy0 = P.fy || 0; photoCam.position.set(P.x + Math.sin(P.yaw) * dist, fy0 + 1.75, P.z + Math.cos(P.yaw) * dist); photoCam.lookAt(P.x, fy0 + 1.35, P.z); mara.position.set(P.x, fy0, P.z); mara.rotation.y = P.yaw;
     renderer.setRenderTarget(photoRT); renderer.render(scene, photoCam); renderer.setRenderTarget(null); mara.visible = false;
     const px = new Uint8Array(300 * 400 * 4); renderer.readRenderTargetPixels(photoRT, 0, 0, 300, 400, px); const c = document.createElement('canvas'); c.width = 300; c.height = 400; const g = c.getContext('2d'), im = g.createImageData(300, 400);
@@ -255,6 +264,7 @@ const api = {
   unlock(what) { world.unlock && world.unlock(what); },
   phoneDies() { G.battery = 0; if (G.torch) toggleTorch(); body.phone.setScreenOn && body.phone.setScreenOn(false); drawPhone(); },
   crack(on) { body.phone.setCracked && body.phone.setCracked(on); },
+  triage(rooms, sec, o) { return mech.triage(rooms, sec, o); },
   allBells(sec) { for (const k of ['room9', 'room10', 'room11', 'room12']) if (placeOf(k) && placeOf(k).here !== false) api.bell(k, sec, { quiet: true }); },
   realWait, figure, scene, THREE, camera, body, cut: Cut,
   setRoom12(on) { G.room12 = on; drawPhone(); },
@@ -292,7 +302,7 @@ async function runNight(n, woke = false) {
   Cut.audioContext = A.context;
   G.night = n; store.set('night', n); store.set('flags', G.flags); store.set('battery', G.battery); setTimeout(() => { $('saved').classList.add('on'); setTimeout(() => $('saved').classList.remove('on'), 2200); }, 3500); if (!woke) buildNight(n); G.drag = 1; G.caughtNight = 0; rareSetup(n); G.trap = (n - 1) * .12; A.trapped && A.trapped(G.trap); body.phone.setScreenOn && body.phone.setScreenOn(true); body.phone.setCracked && body.phone.setCracked(n >= 4);
   await Cut.cards([{ html: `<small>NIGHT ${n}</small>${['', 'Confirm Your Shift', 'Visiting Hours', 'Ask the Porter', 'The Truth Question', 'The Greenhouse'][n]}`, cls: 'title', d: 3 }], { bg: woke ? 'veil' : 'black' });
-  Cut.clear(); G.paused = false; drawPhone();
+  Cut.clear(); G.paused = false; drawPhone(); mech && mech.onNight(n); dread && dread.onNight(n); goop && goop.onNight(n);
   if (n === 1 && qs.get('intro') !== '0' && (!store.get('intro', 0) || qs.get('intro'))) await intro();
   const result = await NIGHTS[n](api);
   if (result === 'end') { G.paused = true; return; }
@@ -314,7 +324,7 @@ function placeHaleBehind(back = 26) {
   let p = trail[i]; hunt.idx = i;
   if (!p || Math.hypot(p.x - P.x, p.z - P.z) < 9) { const far = Object.values(world.places).filter(q => q && q.here !== false && Math.abs(q.x) < 5e4 && Math.hypot(q.x - P.x, q.z - P.z) > 10).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; p = far || { x: P.x, z: P.z + 12 }; hunt.idx = trail.length; hunt.direct = true; } else hunt.direct = false;
   if (!hale) hale = makeHale(G.night); hale.g.position.set(p.x, floorAtXZ(p.x, p.z), p.z); hunt.cool = 6; }
-api.hunt = (on, o = {}) => { if (on && !hunt.on) A.sting('rise'); hunt.on = on; hunt.mode = 'trail'; hunt.modeT = 15 + Math.random() * 15; A.setFollower && A.setFollower(on ? .35 : null); hunt.speed = o.speed || 1.1; hunt.caughtLines = o.lines || ['“Sit down, love. You look done in.”']; if (on) placeHaleBehind(o.back || 30); else { api.haleGone(); A.frogs && A.frogs(null); $('breathbtn').classList.remove('on'); A.holdBreath && A.holdBreath(false); } };
+api.hunt = (on, o = {}) => { if (on && !hunt.on) A.sting('rise'); hunt.on = on; hunt.mode = 'trail'; hunt.modeT = 15 + Math.random() * 15; A.setFollower && A.setFollower(on ? .35 : null); hunt.speed = (o.speed || 1.1) * (mech ? mech.huntMul() : 1); hunt.caughtLines = o.lines || ['“Sit down, love. You look done in.”']; if (on) placeHaleBehind(o.back || 30); else { api.haleGone(); A.frogs && A.frogs(null); $('breathbtn').classList.remove('on'); A.holdBreath && A.holdBreath(false); } };
 function spotInView(minD, maxD, spread) { for (let k = 0; k < 16; k++) { const a = P.yaw + (Math.random() * 2 - 1) * spread, d = minD + Math.random() * (maxD - minD), x = P.x - Math.sin(a) * d, z = P.z - Math.cos(a) * d, c = world.collide(x, z, .3); if (Math.abs(c.x - x) + Math.abs(c.z - z) > 1e-3 || !los(P.x, P.z, x, z)) continue; return { x, z }; } return null; }
 function spotNear(minD, maxD) { for (let k = 0; k < 24; k++) { const a = P.yaw + Math.PI + (Math.random() * 2 - 1) * 2.2, d = minD + Math.random() * (maxD - minD), x = P.x - Math.sin(a) * d, z = P.z - Math.cos(a) * d, c = world.collide(x, z, .3);
   if (Math.abs(c.x - x) + Math.abs(c.z - z) > 1e-3 || !los(P.x, P.z, x, z)) continue; fwd.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); if ((fwd.x * (x - P.x) + fwd.z * (z - P.z)) / d > .5) continue; if (Math.abs(floorAtXZ(x, z) - P.fy) > 1) continue; return { x, z }; } return null; }
@@ -379,7 +389,7 @@ let hideO = null; const hideExitO = { label: 'Get out', once: false, fn: () => m
 function hideOffer() { const s = mv.hide.near(world); if (!s) return null; if (!hideO || hideO.key !== s.key) hideO = { key: s.key, label: s.label, once: false, fn: () => enterHide(s) }; return hideO; }
 function enterHide(s) { if (G.raised) togglePhone(false); if (!mv.hide.enter(s, world)) return; hunt.linger = 0;
   hunt.stuck = 0; hunt.hideD = undefined; hunt.sawHide = !!(hale && hunt.on && Math.hypot(hale.g.position.x - P.x, hale.g.position.z - P.z) < 14 && los(hale.g.position.x, hale.g.position.z, P.x, P.z)); }
-function haleWalk(x, z, v, dt) { const hp = hale.g.position, tx = x - hp.x, tz = z - hp.z, td = Math.hypot(tx, tz); if (td > 1e-3 && v > 0) { const st = Math.min(td, v * dt), c = world.collide(hp.x + tx / td * st, hp.z + tz / td * st, .3); hp.x = c.x; hp.z = c.z; }
+function haleWalk(x, z, v, dt) { if (mech) v *= mech.haleMul(); const hp = hale.g.position, tx = x - hp.x, tz = z - hp.z, td = Math.hypot(tx, tz); if (td > 1e-3 && v > 0) { const st = Math.min(td, v * dt), c = world.collide(hp.x + tx / td * st, hp.z + tz / td * st, .3); hp.x = c.x; hp.z = c.z; }
   hp.y = floorAtXZ(hp.x, hp.z); if (A.hale) A.hale.set(hp.x, hp.z, { speed01: Math.min(1, v / 2.2), surface: world.surfaceAt(hp.x, hp.z), breathing: true }); }
 function foundHiding(line) { hunt.sawHide = false; hunt.linger = 0; mv.hide.pull(); A.sting('shock'); G.shake = 1; sub(line, 'Mr. Hale'); const wasChase = hunt.mode === 'chase'; caught(); if (wasChase) endChase('caught'); }
 function hidingTick(dt, d) {
@@ -455,9 +465,9 @@ function frame(now) {
     if (G.frozen > 0) G.frozen -= dt; else G.t += dt * clockRate; taskTick(dt); G.battery = Math.max(0, G.battery - dt * (G.torch ? .09 : .02)); if (G.battery <= 0 && G.torch) toggleTorch();
     // movement (mods/movement): inertia, wall sliding, stairs, crouch/lean, stumbles; footfalls come from its gait
     mv.settings.gentle = G.gentle;
-    const mr = mv.update(dt, world, { speedMul: (G.raised ? .7 : 1) * (G.drag || 1), fear01: P.fear, exertion01: P.ex, holdingBreath: hunt.held, panic: !!G.chase || P.fear > .8 });
+    const mr = mv.update(dt, world, { speedMul: (G.raised ? .7 : 1) * (G.drag || 1) * (mech ? mech.moveMul() : 1) * (goop ? goop.moveMul() : 1), freeze: !!G.lock, fear01: P.fear, exertion01: P.ex, holdingBreath: hunt.held, panic: !!G.chase || P.fear > .8 });
     if (mr.winded) { sub('You can’t. You have to stop. Your chest is on fire.'); A.gasp && A.gasp(); navigator.vibrate && navigator.vibrate(120); }
-    if (mr.steps.length) { const surf = world.surfaceAt(P.x, P.z); for (const st of mr.steps) { A.step({ surface: surf, speed01: st.speed01, foot: st.foot }); if (RARE.echo > 0) setTimeout(() => A.step({ surface: surf, speed01: st.speed01 * .8, foot: st.foot ^ 1 }), 230); } }
+    if (mr.steps.length) { const surf = mech ? mech.surface(world.surfaceAt(P.x, P.z)) : world.surfaceAt(P.x, P.z); for (const st of mr.steps) { A.step({ surface: surf, speed01: st.speed01, foot: st.foot }); if (RARE.echo > 0) setTimeout(() => A.step({ surface: surf, speed01: st.speed01 * .8, foot: st.foot ^ 1 }), 230); } }
     if (mr.stumbled) { A.sting('thump'); P.fear = Math.min(1, P.fear + .05); }
     const sp = mr.speed;
     P.ex = mr.exertion;                                   // stamina debt drives the breathing (A.setExertion below) and the sweat
@@ -472,7 +482,7 @@ function frame(now) {
     if (world.setInk) world.setInk(G.raised ? .95 : G.night >= 4 && G.torch ? .3 : .08);
     const zone = world.isOutdoor && world.isOutdoor(P.x, P.z) ? 'gallery' : (world.zoneAt ? world.zoneAt(P.x, P.z) : 'ward'); if (zone !== G.zone) { G.zone = zone; A.ambience(zone, G.night); }
     if (!trail.length || Math.hypot(P.x - trail[trail.length - 1].x, P.z - trail[trail.length - 1].z) > .5) { trail.push({ x: P.x, z: P.z }); if (trail.length > 500) { trail.shift(); hunt.idx = Math.max(0, hunt.idx - 1); } }
-    haleTick(dt); glimpseTick(dt); rareTick(dt);
+    haleTick(dt); glimpseTick(dt); rareTick(dt); mech && mech.tick(dt); dread && dread.tick(dt); goop && goop.tick(dt); scenes && scenes.tick(dt); minimap && minimap.tick(dt);
     // birds, a cat, rats, bats (mods/fauna): they go quiet and scatter before Hale does anything
     { const fr = fauna.update(dt, { x: P.x, z: P.z, yaw: P.yaw, camera, fy: P.fy, speed01: P.speed01, torch: G.torch, hale: hale && hale.g ? { x: hale.g.position.x, z: hale.g.position.z } : null, chase: !!G.chase, quiet: G.raised }); if (fr.fear) P.fear = Math.min(1, P.fear + fr.fear); } glassRainTick();
     // interactables
@@ -482,10 +492,11 @@ function frame(now) {
     if (holding && near) { holdT += dt; act.style.setProperty('--p', Math.min(1, holdT / near.hold)); if (holdT >= near.hold) { holdEnd(); fire(near); } }
     phoneT -= dt; if (phoneT <= 0) { phoneT = G.room12 || G.calls.length ? .35 : 1; drawPhone(); A.setClock && A.setClock(G.t / 60); }
   }
+  dread && dread.frameTick(dt);
   // camera
-  mv.applyCamera(dt, now / 1000);
+  mv.applyCamera(dt, now / 1000); dread && dread.camFx(camera); goop && goop.camFx(camera);
   const sh = G.shake || 0; G.shake = Math.max(0, sh - dt * 1.5); if (sh > 0) { camera.rotation.x += (Math.random() - .5) * sh * .05; camera.rotation.y += (Math.random() - .5) * sh * .05; camera.rotation.z += (Math.random() - .5) * sh * .03; }
-  const fov = (innerWidth < innerHeight ? 76 : 72) + mv.fovOffset() + (G.chase ? P.speed01 * 6 : 0); if (Math.abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 5); camera.updateProjectionMatrix(); }
+  const fov = (innerWidth < innerHeight ? 76 : 72) + mv.fovOffset() + (G.chase ? P.speed01 * 6 : 0) + (dread ? dread.fov() : 0) + (goop ? goop.fov() : 0); if (Math.abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 5); camera.updateProjectionMatrix(); }
   const outdoor = world.isOutdoor && world.isOutdoor(P.x, P.z) && (!world.zoneAt || world.zoneAt(P.x, P.z) === 'gallery'), inW = world.inWater && world.inWater(P.x, P.z); P.wet = Math.min(1, Math.max(0, P.wet + dt * (outdoor ? .05 : inW ? .2 : -.004)));
   body.update(dt, { speed01: P.speed01, turnRate: P.turn / Math.max(dt, 1e-3) * .02, bobPhase: P.bob, exertion01: P.ex, sweat01: P.sweat, lookPitch: P.pitch, time: now / 1000, fear01: P.fear, reach01: G.chase ? 0 : (G.torch ? undefined : Math.max(0, P.fear - .7) * 2), wet01: P.wet, floorY: P.fy });
   P.turn = 0;
@@ -494,7 +505,7 @@ function frame(now) {
   post.setFear(Math.min(1, P.fear * .7 + (G.chase ? .3 : 0))); if ((G.shake || 0) > .9 && !G._hit) { G._hit = 1; post.hit(1); } if ((G.shake || 0) < .3) G._hit = 0;
   renderer.info.autoReset = false; renderer.info.reset(); const _t0 = performance.now();
   if (G.torch && body.phone.setBeamHaze) body.phone.setBeamHaze(world && world.darkAt ? .35 + .65 * world.darkAt(P.x, P.z) : 1);   // v2 look pass: the beam shows most in the dark
-  post.render(scene, camera, dt);
+  post.render(scene, camera, dt); dread && dread.afterRender();
   window.__perf = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, gpuSubmitMs: +(performance.now() - _t0).toFixed(1), cpuMs: +(performance.now() - now).toFixed(1), pr: renderer.getPixelRatio() };
   // keep it playable on slower phones: drop the render resolution until frames come back under ~33 ms
   perf.n++; perf.acc += dt; if (perf.acc > 2.5 && !qs.has('pr')) { const fps = perf.n / perf.acc; perf.n = 0; perf.acc = 0; const pr = renderer.getPixelRatio();
@@ -513,6 +524,20 @@ window.__lureJump = (k) => { if (k === 'grate') { mv.teleport(-9.6, -76.9, Math.
 const fauna = createFauna(scene, { quality: QUAL, touch: TOUCH }); fauna.setAudio(A);
 A.onHeard && A.onHeard(() => { if (hunt.on) hunt.boost = 4; });
 mara = figure({ coat: 0x7f99a6, skin: 0x4a2e22, h: 1.68 }); mara.traverse(o => o.layers.set(1)); mara.visible = false; scene.add(mara);
+const HAPTIC = { bell: [200], fish: [600, 1400], freeze: [800] };
+function haptic(k) { try { navigator.vibrate && navigator.vibrate(HAPTIC[k] || k); } catch (_) {} }
+mech = createMechanics({ scene, camera, G, P, A, api, store, world: () => world, sub, haptic, realWait, floorAt: floorAtXZ, hidden: () => !!mv.hide.mode,
+  teleport: (x, z, yaw) => { mv.teleport(x, z, yaw); },
+  trailBack: m => { const k = Math.max(0, trail.length - 1 - Math.round(m * 2)); if (trail.length < 8) return null; const q = trail[k], q2 = trail[Math.min(trail.length - 1, k + 2)]; trail.length = k + 1; hunt.idx = Math.min(hunt.idx, k); return { x: q.x, z: q.z, yaw: Math.atan2(-(q2.x - q.x), -(q2.z - q.z)) || P.yaw }; },
+  huntOn: () => hunt.on, busy: () => $('choices').childElementCount > 0 || !!(hale && !hunt.on), haleBehind: d => placeHaleBehind(d), placeName: (k, d = k) => PLACE_NAMES[k] || d });
+api.mech = mech;
+dread = createDread({ scene, camera, renderer, G, P, A, api, world: () => world, sub, haptic, figure, floorAt: floorAtXZ, drawPhone, togglePhone,
+  hideSpot: () => mv.hide.mode ? mv.hide.spot : null, hideExit: () => mv.hide.exit(),
+  pauseHunt: on => { if (on) { hunt.wasOn = hunt.on; hunt.on = false; if (hale) hale.g.visible = false; } else { if (hale) hale.g.visible = true; hunt.on = !!hunt.wasOn; } } });
+api.dread = dread; api.ball = () => dread.ball();
+goop = createGoop({ scene, camera, G, P, A, api, world: () => world, sub, haptic, realWait, floorAt: floorAtXZ, teleport: (x, z, yaw) => mv.teleport(x, z, yaw) }); api.goop = goop;
+scenes = createScenes({ scene, camera, G, P, A, api, world: () => world, figure, makeHale, floorAt: floorAtXZ }); api.scenes = scenes; window.__scenes = scenes;
+minimap = createMinimap({ G, P, api, trail, world: () => world, drawPhone: () => drawPhone() }); api.minimap = minimap;
 resize(); requestAnimationFrame(frame);
 // every touch: keep the media session, and wake the sound back up if the phone suspended or interrupted it (calls, app switch, lock screen)
 for (const ev of ['pointerdown', 'touchend', 'keydown']) addEventListener(ev, () => { mediaPlayback(); if (A.context && A.context.state !== 'running' && $('hud').classList.contains('on')) A.unlock(); }, { capture: true, passive: true });

@@ -25,7 +25,7 @@ Or download the latest build for your device from **[Releases](../../releases/la
 
 ## Content warning
 
-This game contains: eating disorders, child abduction, stalking, body horror and decay, death of a child (implied), death of the main character, eye injury, self-harm (referenced), medical settings and institutional neglect. It never shows how to restrict food or hurt yourself. Need to talk to someone? [findahelpline.com](https://findahelpline.com)
+This game contains: eating disorders, child abduction, stalking, body horror and decay, death of a child (implied), death of the main character, graphic violence (a decapitation, shown in strobe light), torture (waterboarding), blood, flashing images, eye injury, self-harm (referenced), medical settings and institutional neglect. It never shows how to restrict food or hurt yourself. Need to talk to someone? [findahelpline.com](https://findahelpline.com)
 
 ## Screenshots
 

@@ -6,7 +6,7 @@ function details(api, n) {           // things you can find if you wander; nothi
   const { world: w } = api, pl = w.places;
   if (pl.dayroom) api.interact(at(pl.dayroom, 0, -1), 'Look at the television', () => { if (n <= 3) { api.G.flags.inkwell = true; api.done('inkwell'); } return api.card(n <= 3 ? 'Inspector Inkwell' : 'Static', n <= 3 ? `Through the static, tonight's episode: <b>${EP[n]}</b>.<br><br>The octopus in the deerstalker looks straight out of the screen. One big eye, always open.<br><br><i>“Eyes open. Arms out.”</i>` : 'Only static. Under the hiss, very faintly: <i>“When it’s dark, follow the ink.”</i>'); }, { once: false });
   if (pl.dayroom) api.interact(at(pl.dayroom, 2.5, 0), "Look at the children's drawings", () => api.card('The drawing wall', "Six suns, two houses, a dog.<br><br>The seventh is Ellie's: Inspector Inkwell hides inside a cloud of his own ink while a shadow shaped like a man fills the last panel.<br><br>Somebody gave it a gold star."), { once: false });
-  if (pl.station) api.interact(at(pl.station, -1.6, 0), 'Look at the whiteboard', () => api.card('Ward C · Beds', 'Bed 9, Bed 10, Bed 11.<br><br>Bed 12 has been wiped clean, but the marker left a ghost: <span style="opacity:.35">E. Pell</span>.'), { once: false });
+  if (pl.station) api.interact(at(pl.station, -1.6, 0), 'Look at the whiteboard', () => api.card('Ward C · Beds', ['room9', 'room10', 'room11'].map(r => api.mech && api.mech.isLost(r) ? `<span style="opacity:.3;text-decoration:line-through">Bed ${r.slice(4)}</span>` : 'Bed ' + r.slice(4)).join(', ') + '.' + (api.mech && api.mech.lostList().length ? '<br><br>Somebody has wiped the names off the beds you didn’t reach. You can’t read what was there.' : '') + '<br><br>Bed 12 has been wiped clean, but the marker left a ghost: <span style="opacity:.35">E. Pell</span>.'), { once: false });
   if (pl.station && n <= 3) (async () => { const tok = api.G.tok; while (tok === api.G.tok) { await api.wait(6); if (tok !== api.G.tok) return; if (api.G.battery < 35 && !api.G.chase) { api.task('charge', 'battery low. charger at the station', 'station'); return; } } })();
   if (pl.station && n <= 3) api.interact(at(pl.station, 1.6, 0), 'Charge the phone', () => { api.G.battery = Math.min(100, api.G.battery + 15); api.done('charge'); api.sub('Battery up. Somewhere a bell rang while you stood here.'); }, { hold: 4, once: false });
 }
@@ -51,12 +51,12 @@ export const NIGHTS = {
     await msg('ellie', ['hi', 'is this nurse night owl', ...(r12 ? [] : ['you didnt come again lol'])]);
     await choose('ellie', [
       { label: 'Ellie? Ellie Pell?', fx: () => api.trust(1), reply: ['yeah duh', 'who else rings room 12 at 3am. well. its not 3am. its whenever it is here'] },
-      { label: "Who is this? This isn't funny.", fx: () => api.trust(-1), reply: ['wow ok', 'its funny a little bit'] }]);
+      { label: "Who is this? This isn't funny.", deny: 1, fx: () => api.trust(-1), reply: ['wow ok', 'its funny a little bit'] }]);
     await msg('ellie', G.flags.band ? ['you found my wristband', 'they make you wear it so they can count you', 'i dont like being counted'] : ['theres a wristband on my pillow', 'they make you wear it so they can count you', 'i dont like being counted']);
     await wait(6);
     await msg('ellie', ['whats the octopus detectives name', 'test question. so i know its really you']);
     const named = { label: 'Inspector Inkwell.', fx: () => api.trust(1), reply: ['ok youre real', 'nobody else ever remembered'] };
-    const opts = [{ label: "I don't remember.", reply: ['you used to'] }, { label: "This isn't real.", fx: () => api.trust(-1), reply: ['rude'] }];
+    const opts = [{ label: "I don't remember.", deny: 1, reply: ['you used to'] }, { label: "This isn't real.", deny: 1, fx: () => api.trust(-1), reply: ['rude'] }];
     if (G.flags.inkwell) opts.unshift(named); else opts.unshift({ label: 'Give me a minute.', minute: true, reply: ['ok. no cheating', 'its written on his hat. on the drawing in room 9', 'or the tv in the day room. thats cheating though'] });
     const i1 = await choose('ellie', opts);
     if (opts[i1].minute) { api.raise(false); api.task('inkwell', "find the octopus detective's name", G.flags.cup || !r9 ? 'dayroom' : 'room9');
@@ -70,7 +70,7 @@ export const NIGHTS = {
     await wait(14); api.clock(90);
     await api.edge('the lizards click when hales close. listen for them');
     await wait(18); api.clock(130);
-    const r10 = await bell('room10', 40); if (r10) { sub('A toy rabbit sits on the bed, facing the door.'); await wait(4);
+    const t1 = await api.triage(['room10', 'room11'], 40); const r10 = t1 === 'room10'; if (t1 === 'room11') sub('Room 11. A drip stand, still swinging. The bed is warm and nobody is in it.'); if (r10) { sub('A toy rabbit sits on the bed, facing the door.'); await wait(4);
       await msg('ellie', ['room 10 was danny', 'he had that rabbit since he was a baby. it smelled like toast', 'he went home. people do go home from here', 'just not everybody']); api.raise(false); }
 
     await wait(14); api.clock(180);
@@ -114,7 +114,7 @@ export const NIGHTS = {
     await msg('ellie', ['do you want to know the worst bit about here', 'not the food. the food is bad but thats not the worst', 'its that everybody writes things down about you and nobody reads it']);
     await choose('ellie', [
       { label: 'What did they write?', fx: () => api.trust(1), reply: ['all kinds of stuff. what i ate. what i didnt. if i was "engaging"', 'i told them stuff too', 'about dad', 'they wrote that down as well'] },
-      { label: 'They were trying to help you.', reply: ['yeah maybe', 'helping is different from listening though'] }]);
+      { label: 'They were trying to help you.', deny: 1, reply: ['yeah maybe', 'helping is different from listening though'] }]);
     msg('ellie', ['the station printer still works you know', 'it prints whatever it wants. like me']);
     api.raise(false);
     await wait(5); api.clock(20); await api.edge('the sluice is the only dry room. ghosts dont need dry rooms');
@@ -128,13 +128,13 @@ export const NIGHTS = {
     await choose('unknown', [{ label: 'What do you want?', fx: () => G.flags.stalker++, reply: ['Where is she.'] }, { label: 'Ignore it', silent: true }]);
     api.raise(false); sub('The photo was taken from inside the sluice room.', '', 2.6); api.task('sluice', 'the sluice. he was standing in there', 'sluice');
     await wait(16); api.clock(70);
-    if (await bell('room10', 40)) { sub('The rabbit is facing the window now.'); await wait(3); await msg('ellie', ['the rabbit moves when youre not looking', 'thats not me. i dont know who that is']); api.raise(false); }
+    const t2 = await api.triage(['room10', 'room9'], 40); if (t2 === 'room9') sub('Room 9. The paper cup is back on the side table, full of rainwater.'); if (t2 === 'room10') { sub('The rabbit is facing the window now.'); await wait(3); await msg('ellie', ['the rabbit moves when youre not looking', 'thats not me. i dont know who that is']); api.raise(false); }
     await wait(14); api.clock(120);
     await msg('ellie', ['sometimes theres a voice', 'not like a ghost voice. like a thinking voice', 'it says stuff like', { ill: "you don't need anything. you're doing so well. they're jealous." }, 'see its kind of a liar', 'it sounds like a friend but its a liar']);
     await choose('ellie', [
-      { label: "It's a liar. You were right.", fx: () => api.trust(1), reply: ['thanks', 'everyone kept arguing with it. you just called it a liar. thats better'] },
+      { label: "It's a liar. You were right.", admit: 1, fx: () => api.trust(1), reply: ['thanks', 'everyone kept arguing with it. you just called it a liar. thats better'] },
       { label: 'Is it talking now?', fx: () => api.trust(1), reply: ['not really. its quiet here', 'i think it needed someone to listen to and theres nobody here to listen'] },
-      { label: 'I need to focus on the ward.', fx: () => api.trust(-1), reply: ['k'] }]);
+      { label: 'I need to focus on the ward.', deny: 1, fx: () => api.trust(-1), reply: ['k'] }]);
     api.raise(false);
     await wait(14); api.clock(180);
     if (await bell('room12', 34, { fast: true })) { G.flags.bells++; sub('Under the bed, a soaked plushie: an octopus in a deerstalker. The vines on the window have grown into the shape of a hand.'); msg('ellie', ['you got here fast this time']); }
@@ -190,13 +190,16 @@ export const NIGHTS = {
       if (G.flags.lockerScare || api.G.chase) return; G.flags.lockerScare = 1; await wait(1.2); api.A.playAt('drip', api.P.x + Math.sin(api.P.yaw), api.P.z + Math.cos(api.P.yaw)); sub('Water drips on the floor behind you.', '', 1.6); await api.behind({ max: 12 }); }, { dx: 2 });
     api.reach('lockers', 3).then(async () => { await wait(4); api.A.playAt('knock', pl.lockers.x + 2, pl.lockers.z); await wait(.6); api.A.playAt('knock', pl.lockers.x + 2, pl.lockers.z); api.fear(.3); sub('One of the lockers knocks from the inside. Twice.'); });
     interact('lodge', 'Look at the mugs', () => api.card("The porters' lodge", 'A kettle and two mugs. One has an <b>M</b> on it in marker.<br><br>He made your tea every night for ten years.<br><br>Beside the radio, an unopened letter from the hospital board, thanking Mr. Hale for his “cooperation with the review.”'), { once: false });
-    await wait(60); api.clock(150);
+    await wait(25); if (api.ball && !G.chase) await api.ball(); await wait(20); api.clock(150);
     if (G.flags.report) { await msg('ellie', ['you found your locker', 'you started writing it', 'why did you stop']);
-      await choose('ellie', [{ label: 'I was scared.', fx: () => api.trust(1), reply: ['of what', 'me too. thats ok'] }, { label: "I don't remember.", fx: () => api.trust(-1), reply: ['yes you do'] }, { label: 'There was nothing to report.', fx: () => api.trust(-2), reply: ['there was me'] }]); api.raise(false); }
+      await choose('ellie', [{ label: 'I was scared.', admit: 1, fx: () => api.trust(1), reply: ['of what', 'me too. thats ok'] }, { label: "I don't remember.", deny: 1, fx: () => api.trust(-1), reply: ['yes you do'] }, { label: 'There was nothing to report.', deny: 2, fx: () => api.trust(-2), reply: ['there was me'] }]); api.raise(false); }
     else await msg('ellie', ['theres a locker downstairs with your name on it', 'just saying']);
     if (G.flags.haleHeard) await msg('ellie', ['you sat with him', 'nobody sits with porters. they just say thanks and walk past']);
     await wait(14); api.clock(180);
-    if (await bell('room12', 45, { fast: true })) { G.flags.bells++; sub('A dome of leaves. In the middle, a child-sized hollow, as if someone just got up.'); msg('ellie', ['almost']); }
+    if (api.scenes) await api.scenes.nurse();   // Nurse Adaeze
+    const t3 = await api.triage(['room12', 'room9', 'room10'], 45, { fast: true });
+    if (t3 === 'room12') { G.flags.bells++; sub('A dome of leaves. In the middle, a child-sized hollow, as if someone just got up.'); msg('ellie', ['almost']); }
+    else if (t3) { sub('Nobody. Far down the gallery, Room 12 has stopped ringing.'); msg('ellie', ['you went to someone else', 'thats what you did last time too']); }
     else msg('ellie', ['its ok. its far']);
     await wait(4); await api.hush(7); api.clock(220);
     api.hunt(true, { speed: 1.25, lines: ['“Sit down, love.”', '“Nobody blames anybody.”', '“There. Quiet now.”'] });
@@ -238,7 +241,7 @@ export const NIGHTS = {
     await msg('unknown', [{ img: ph2 }, "Tell me where she is and I'll go."]);
     await choose('unknown', [
       { label: "She's downstairs.", fx: () => { G.flags.stalker += 2; G.flags.told = true; } },
-      { label: "I don't know.", fx: () => G.flags.stalker++, reply: ["You're lying. You always knew."] },
+      { label: "I don't know.", deny: 1, fx: () => G.flags.stalker++, reply: ["You're lying. You always knew."] },
       { label: 'Ignore it', silent: true }]);
     api.raise(false);
     await wait(15); api.clock(150);
@@ -248,9 +251,9 @@ export const NIGHTS = {
     if (G.flags.told) { await msg('ellie', ['you told him', 'why would you tell him']); await choose('ellie', [{ label: "I'm sorry.", fx: () => api.trust(-1) }]); }
     await msg('ellie', ['ok here it is', 'that night. 3:40', 'i rang and rang', 'did you hear it'], { gap: 2.2 });
     await choose('ellie', [
-      { label: "Yes. I heard it. I didn't come.", fx: () => { G.flags.confessed = true; api.trust(2); }, reply: ['…', 'ok', 'thank you for saying', 'everybody else said they didnt hear anything', 'its so much worse when nobody heard anything', 'because then it was just me. ringing in an empty building'] },
-      { label: "No. I didn't hear anything.", fx: () => { api.trust(-2); G.flags.lied = true; }, reply: ['ok', 'thats what everyone says'] },
-      { label: "I was with another patient. I couldn't.", reply: ['i know you were', 'thats not what i asked though'] }]);
+      { label: "Yes. I heard it. I didn't come.", admit: 'all', fx: () => { G.flags.confessed = true; api.trust(2); }, reply: ['…', 'ok', 'thank you for saying', 'everybody else said they didnt hear anything', 'its so much worse when nobody heard anything', 'because then it was just me. ringing in an empty building'] },
+      { label: "No. I didn't hear anything.", deny: 3, fx: () => { api.trust(-2); G.flags.lied = true; }, reply: ['ok', 'thats what everyone says'] },
+      { label: "I was with another patient. I couldn't.", deny: 1, reply: ['i know you were', 'thats not what i asked though'] }]);
     api.raise(false); api.done('ellie4');
     if (G.flags.lied) { api.flicker(3); api.allBells(8); }
     G.t = 219; await sub('03:39.', '', 2.2); api.A.sting('silence'); await wait(.2);
@@ -297,13 +300,14 @@ export const NIGHTS = {
     G.grahamIn = G.flags.stalker >= 3;
     if (G.grahamIn) { const gr = api.figure({ coat: 0x3a3f3a, skin: 0x8a7a6a, h: 1.8 }); { const d = pl.door, q = pl.pool || pl.hatch, vx = q.x - d.x, vz = q.z - d.z, L = Math.hypot(vx, vz) || 1; gr.position.set(d.x + vx / L * 2.5, d.y || 0, d.z + vz / L * 2.5); } api.scene.add(gr); G.graham = gr;
       await sub(['“I’ve been looking for five years.”', '“They told me she ran away. Ran away from me. Do you know what that’s like?”', '“You were her nurse. She talked about you. Night Owl. You know where she is.”'], 'A man in a raincoat', 4); }
+    if (api.scenes && (G.grahamIn || G.flags.stalker >= 2)) await api.scenes.waterboard();   // Hale and Graham, behind the grate
     // the Fish closes in while you wade; the torch no longer stops it
     let fish = 0, ended = null; const shadow = new api.THREE.Mesh(new api.THREE.SphereGeometry(1, 16, 10), new api.THREE.MeshBasicMaterial({ color: 0x0c1410, transparent: true, opacity: 0 })); shadow.scale.set(.9, .3, 3.2); api.scene.add(shadow);
     const choice = new Promise(res => {
       interact('hatch', 'The hatch', () => res('pool'), { r: 2.4 });
       interact('door', 'Go to the loading door', () => res('door'), { dz: -1.6, r: 2.4 });
       interact('plants', 'Sit down among the flowers', () => res('plants'), { r: 3 });
-      const tick = () => { if (ended) return; const inW = w.inWater(P.x, P.z); fish += (inW ? (.6 + P.speed01) / 160 : .25 / 160); if (w.fish) { w.fish.progress = Math.min(1, fish); shadow.visible = false; } shadow.material.opacity = Math.min(.75, fish * .9); shadow.position.set(P.x + Math.sin(P.yaw) * (6 - fish * 5), (P.fy || 0) - .9, P.z + Math.cos(P.yaw) * (6 - fish * 5)); shadow.rotation.y = P.yaw; api.fear(.004 + (w.fish ? (w.fish.near01 || 0) * .01 : 0)); if (fish >= 1) res('fish'); else setTimeout(tick, 500); };
+      const tick = () => { if (ended) return; const inW = w.inWater(P.x, P.z); fish += (inW ? (.6 + P.speed01) / 160 : .25 / 160) * (api.mech ? api.mech.fishMul() : 1); if (w.fish) { w.fish.progress = Math.min(1, fish); shadow.visible = false; } shadow.material.opacity = Math.min(.75, fish * .9); shadow.position.set(P.x + Math.sin(P.yaw) * (6 - fish * 5), (P.fy || 0) - .9, P.z + Math.cos(P.yaw) * (6 - fish * 5)); shadow.rotation.y = P.yaw; api.fear(.004 + (w.fish ? (w.fish.near01 || 0) * .01 : 0)); if (fish >= 1) res('fish'); else setTimeout(tick, 500); };
       tick();
     });
     ended = await choice; api.scene.remove(shadow);
@@ -322,7 +326,7 @@ export async function ending(api, action) {
   else route = 'overgrown';
   api.store.set('ending_' + route, true); api.store.set('night', 1);
   if (route === 'found') {
-    if (G.grahamIn) await Cut.cards(['You step between him and the pool.', '“No.”', 'His torch flickers. For the first time, he sees what is in the water. He backs out of the greenhouse.', 'Somewhere outside: sirens.']);
+    if (G.grahamIn && !G.flags.grahamBroken) await Cut.cards(['You step between him and the pool.', '“No.”', 'His torch flickers. For the first time, he sees what is in the water. He backs out of the greenhouse.', 'Somewhere outside: sirens.']);
     Cut.clear(); G.paused = false; await api.sub('The hatch. You pull. It is so heavy.'); await api.taps('Pull', 14);
     await Cut.cards(['It will not move.', 'Behind you, the Fish rises out of the pool. The whole of it, for the only time.', 'What is left of Hale’s face is set into its brow, between the eyes.', 'It does not attack. It shows you things.']);
     for (const l of ['Nursing Council of Jamaica: Notice of hearing', 'The Gleaner: NURSE “HEARD BELL” IN MISSING GIRL CASE', 'UNKNOWN: You did this.', 'Registration status: struck off']) { G.threads.rota.push({ text: l }); }
@@ -344,6 +348,8 @@ export async function ending(api, action) {
     await Cut.lure('overgrown', { gentle: G.gentle });   // v2 / The Lure: what lay beneath
     await Cut.cards(['Plants grew there, thick, dark-leafed things with swollen stems, nurtured not by water but by what lay beneath them.', 'Life had continued, insultingly efficient.', 'St. Wren’s Children’s Hospital is scheduled for demolition next spring.', 'A new rota has been issued.', { html: '<small>ST. WREN’S ROTA</small>You are scheduled: Ward C, Nights. Please confirm.', d: 5 }, { html: '“There she is. Ward C’s finest. I put two sugars in. You look like you need three.”<br><br><small>— the new porter, grey, with a damp collar and her hair up for nights</small>', d: 7 }, { html: '<small>ENDING</small>Overgrown', cls: 'title', d: 4 }].filter(Boolean));
   }
+  const lostR = api.mech ? api.mech.lostList() : [];
+  if (lostR.length) await Cut.cards([{ html: 'The rooms you never reached: ' + lostR.map(r => api.mech.names[r]).join(', ') + '.<br><br>Somebody was in them. You still can’t remember who.', d: 6 }]);
   await Cut.cards([{ html: 'Thank you for working the shift.<br><br><span style="font-size:15px">Tap to go back to the start.</span>', d: 30 }]);
   location.reload();
   return 'end';
