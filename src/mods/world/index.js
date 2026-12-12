@@ -165,7 +165,7 @@ export function createWorld(scene, { night = 1, seed = 1, quality = 1, runSeed, 
   // together through one BatchedMesh (multi-draw, still culled per cell) instead of one draw per cell per material.
   // The cell's own Mesh stays in its group (hidden) as the source; the batch holds a copy of each template's geometry once.
   const BATCH = new Map(), batchRoot = new THREE.Group(); batchRoot.name = 'lullaby-world-batches'; root.add(batchRoot);
-  const ATTRS = { position: 3, normal: 3, uv: 2, color: 3, aFix: 2 };
+  const ATTRS = { position: 3, normal: 3, uv: 2, color: 3, aFix: 2, aBake: 2 };   // aBake: baked light atlas UV (bake.js)
   const batchable = (m) => m.isMesh && m.renderOrder === 0 && !m.material.transparent && !m.material.isShaderMaterial && !m.geometry.index &&
     Object.keys(m.geometry.attributes).every(k => k in ATTRS) && m.geometry.attributes.position.count > 0;
   function padded(geo) {   // every geometry in a batch needs the same attributes: add any missing one (zeros)

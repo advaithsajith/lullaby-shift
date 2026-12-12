@@ -269,10 +269,24 @@ profile); fixed in `body/index.js`.
 | 1 Lightmaps | 466 (done) |
 | 2 Creature LODs (done) | 234 |
 | 3 Hale normal map | 150 |
-| 4 Tileables | 300 |
-| 5 Fish true form | 700 |
+| 4 Tileables | 182 (done) |
+| 5 Fish true form | 683 (done) |
 | 7 Dream plates | +800 (net of the old ones) |
-| **Total** | **≈ 4,630**: over the 4 MB target, so item 7 drops to 1280x720 or items ship in two updates |
+| **Total** | **≈ 4,380** planned. Built now (items 1, 2, 4, 5, 6 merged, Dec 12): **3,428 KB**, leaving about 570 KB for items 3 and 7, so item 7 ships at 1280x720 |
+
+## Merged result (Dec 12, all five branches in v2)
+
+`node scripts/perf.mjs` on the merged build, no page or console errors anywhere:
+
+| Scene | Desktop 390x844 | Touch phone 390x844 | Touch phone 844x390 | 1280x720 |
+|---|---|---|---|---|
+| Night 1 | 55 / 22.1k | 50 / 17.9k | 62 / 18.3k | 65 / 22.6k |
+| Night 3 | 50 / 27.5k | 46 / 20.4k | 60 / 21.3k | 66 / 28.5k |
+| Night 5 | 32 / 13.5k | 29 / 13.1k | 29 / 13.1k | 32 / 13.5k |
+
+Merge fix: the bake's `aBake` attribute had to join the batching attribute list (`world/index.js` ATTRS), or every baked cell fell out of
+the batches (66 calls on Night 1 phone). Baked materials are cloned per atlas page, so they add about 5 calls; phone landscape is 0–2 over
+the 60 target. The bake check still passes merged (corner/open 0.25 phone, 0.19 desktop). Frame time on a real mid phone is still to measure.
 
 ## Order of work
 
