@@ -84,7 +84,7 @@ export function createMinimap(ctx) {
 
   function toggle(force) {
     if (G.raised && !G.choice) { G.view = G.view === 'map' ? 'home' : 'map'; ctx.drawPhone(); btn.classList.toggle('on', G.view === 'map'); return; }
-    hudOn = force === undefined ? !hudOn : !!force; hud.classList.toggle('on', hudOn); btn.classList.toggle('on', hudOn); if (hudOn) paintHud();
+    hudOn = force === undefined ? !hudOn : !!force; hud.classList.toggle('on', hudOn); document.body.classList.toggle('hudmap-on', hudOn); btn.classList.toggle('on', hudOn); if (hudOn) paintHud();
   }
   function paintHud() { const c = hud.getContext('2d'); draw(c, 0, 0, 168, 168, scale, false); }
   addEventListener('keydown', e => { if (e.code === 'KeyM' && !G.paused && !e.repeat && !document.body.classList.contains('sc-lock')) toggle(); });

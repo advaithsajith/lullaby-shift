@@ -100,6 +100,14 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #saved.on{opacity:.85}
 body.sub-l #sub{font-size:21px}body.sub-xl #sub{font-size:26px}
 body.scrim #sub{background:rgba(0,0,0,.72);padding:8px 12px;border-radius:8px}
+/* layout pass: nothing on screen sits on anything else (checked at 360x640 up to 1920x1080) */
+#sub{width:min(560px,calc(100vw - 124px - env(safe-area-inset-left) - env(safe-area-inset-right)))}   /* clear of the gear */
+#saved{right:auto;left:calc(58px + env(safe-area-inset-left));top:calc(22px + env(safe-area-inset-top))}   /* the corner map lives top right */
+#choices{width:min(340px,calc(100vw - 160px - env(safe-area-inset-left) - env(safe-area-inset-right)));min-width:200px}   /* clear of the right-hand buttons */
+@media (max-width:700px) and (orientation:portrait){body.hudmap-on #sub{top:calc(196px + env(safe-area-inset-top))}   /* narrow: subtitles go under the corner map */
+  #choices{bottom:calc(216px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 40px))}}   /* above the button stack */
+@media (min-width:701px) and (max-width:1100px) and (min-height:441px){body.hudmap-on #sub{width:min(560px,calc(100vw - 2 * (186px + env(safe-area-inset-right))))}}
+@media (max-height:440px) and (orientation:landscape){body.hudmap-on #sub{width:min(560px,calc(100vw - 2 * (138px + env(safe-area-inset-right))))}}
 </style>
 </head>
 <body>

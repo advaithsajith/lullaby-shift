@@ -62,10 +62,14 @@ function figure({ coat = 0x2d332e, skin = 0x5a4034, h = 1.85, wet = false } = {}
 // ------------------------------------------------------------------ input
 const keys = {};
 addEventListener('keydown', e => { keys[e.code] = true; if (G.paused) return;
+  if (e.repeat && /^(Space|KeyF|KeyQ|KeyT|KeyE|Digit[1-3])$/.test(e.code)) { if (e.code === 'Space') e.preventDefault(); return; }   // a held key used to toggle the torch or phone over and over
   if (e.code === 'Space' || e.code === 'KeyF' || e.code === 'KeyQ') { togglePhone(); e.preventDefault(); }
   if (e.code === 'KeyT') toggleTorch(); if (e.code === 'KeyE') useNear();
   if (/^Digit[1-3]$/.test(e.code) && G.choice && G.raised) pick(+e.code.slice(5) - 1); });
 addEventListener('keydown', e => { if (e.code === 'KeyC' && !G.paused) setBreath(true); });
+// an on-screen button keeps keyboard focus after a click, so Enter or Space pressed later 'clicked' it again (torch off, phone
+// down). In play, buttons hand focus straight back; menus (paused) keep normal keyboard navigation.
+addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('button'); if (b && !G.paused && (b.classList.contains('rb') || b.id === 'gear')) b.blur(); }, true);
 addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyC') setBreath(false); if (e.code === 'KeyE') holdEnd(); });
 const view = $('view');
 // walking, looking, crouch, lean, stairs and the camera's gait live in mods/movement (P is driven in place)
@@ -583,4 +587,15 @@ $('setopen').onclick = openSettings; $('gear').onclick = e => { e.stopPropagatio
 $('help').textContent = TOUCH ? 'Left thumb walks, push past the ring to hurry. Drag on the right to look. Tap the phone to lift it.' : 'WASD to walk, Shift to hurry, mouse to look. V crouches, Z and R lean. Space lifts the phone, E uses, T torch, B front camera, M map, hold C to hold your breath.';
 // v2 look pass: the torch-beam haze stops at the wall the torch points at
 body.phone.setBeamClip && body.phone.setBeamClip((x, z) => { if (!world) return false; const c = world.collide(x, z, .05); return Math.abs(c.x - x) + Math.abs(c.z - z) > 1e-3; });
+// On a phone a second finger never gets a 'click' (browsers only synthesise clicks for single touches), so Torch, Phone,
+// Behind and Map did nothing while the other thumb was on the stick. Fire them on pointerup instead, once.
+for (const id of ['phonebtn', 'torchbtn', 'cambtn', 'mapbtn']) {
+  const el = $(id); if (!el) continue; let pid = null, fired = -1e9;
+  el.addEventListener('pointerdown', e => { pid = e.pointerId; e.stopPropagation(); });
+  el.addEventListener('pointerup', e => { if (e.pointerId !== pid) return; pid = null; const r = el.getBoundingClientRect();
+    if (e.clientX < r.left - 12 || e.clientX > r.right + 12 || e.clientY < r.top - 12 || e.clientY > r.bottom + 12 || !el.onclick) return;
+    fired = performance.now(); el.onclick(e); });
+  el.addEventListener('pointercancel', () => { pid = null; });
+  el.addEventListener('click', e => { if (performance.now() - fired < 800) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+}
 window.__api = api; window.__inter = inter; window.__pick = pick; window.__use = () => { if (near && near.hold) { fire(near); } else useNear(); };

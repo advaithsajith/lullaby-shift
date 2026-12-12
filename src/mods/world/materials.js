@@ -312,6 +312,9 @@ const GLSL_F = /* glsl */`
     N = normalize((vec4(normal, 0.0) * viewMatrix).xyz);   // v2 tileables: tubes see the baked relief too
 #endif
     vec3 V = normalize(cameraPosition - vWPos);
+    // specular anti-aliasing: where the normal turns faster than a pixel (the terrazzo grout grooves, a few mm wide,
+    // seen from a few metres) the tube highlight landed on single pixels as a line of white sparkles. Fade it there.
+    float specAA = 1.0 - smoothstep(0.08, 0.45, length(fwidth(N)));
     float wet = uWet * uWetAll;
     float pud = 0.0;
     if (uPuddle > 0.5 && N.y > 0.7) {
@@ -350,7 +353,7 @@ const GLSL_F = /* glsl */`
       float den = c - b * b; float s = clamp(den > 1e-4 ? (b * dd - e) / den : 0.0, 0.0, 1.0);
       vec3 L2 = normalize(A + AB * s - vWPos);
       float sp = pow(max(dot(R, L2), 0.0), shin) * (shin * 0.02 + 0.3);
-      spec += sp * I / (1.0 + 0.08 * d2) * room * wet;
+      spec += sp * I / (1.0 + 0.08 * d2) * room * wet * specAA;
     }
     // the room itself in the wet: a soft sky/ceiling reflection, strongest at grazing angles
     float fres = pow(1.0 - max(dot(N, V), 0.0), 4.0);
@@ -358,7 +361,7 @@ const GLSL_F = /* glsl */`
       // the live probe: the actual room, mirrored in puddles and smeared on wet surfaces
       vec3 env = textureCube(uProbe, R).rgb;
       float k = mix(0.2, 1.0, step(0.7, N.y));
-      reflectedLight.indirectSpecular += env * wet * (0.04 + 0.85 * fres) * k * uSpecK;
+      reflectedLight.indirectSpecular += env * wet * (0.04 + 0.85 * fres) * k * uSpecK * mix(0.5, 1.0, specAA);
     } else
       spec += uEnvCol * wet * (0.08 + 0.9 * fres) * smoothstep(-0.1, 0.4, R.y) / max(uFixCol, vec3(0.2));
     reflectedLight.indirectDiffuse += diffuseColor.rgb * uBounceCol * uFixCol * bounce * 0.22 * uBounce;

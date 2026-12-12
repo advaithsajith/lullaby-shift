@@ -4,6 +4,7 @@
 // and wet leaf litter underfoot (glossy, clumped, beaded with water, pressed and kicked by her feet).
 // Everything is procedural: no textures or models are fetched.
 import * as THREE from 'three';
+import { U as WU, MAXFIX } from '../world/materials.js';   // the ward's tube lights: the leaves must see them too
 
 const TAU = Math.PI * 2;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -395,14 +396,14 @@ function createLeaves(scene, quality) {
     const wr = kind < 0.5 ? 0.28 + r() * 0.1 : kind < 0.85 ? 0.55 + r() * 0.15 : 0.7 + r() * 0.2;
     aLeaf.set([L, wr, 0.05 + r() * 0.2, r() * 0.35], k * 4);
     aLeaf2.set([r() * 100, 0.6 + r() * 0.4, r() < 0.4 ? 1 : 0, 0], k * 4);
-    base.push({ x, z, rot: r() * TAU, tilt: (r() - 0.5) * 0.15, roll: (r() - 0.5) * 0.15, layer: r(), keep: r(), kx: 1e9, kz: 1e9, col: PAL[Math.floor(r() * PAL.length)].clone().multiplyScalar(0.9 + r() * 0.55) });
+    base.push({ x, z, rot: r() * TAU, tilt: (r() - 0.5) * 0.15, roll: (r() - 0.5) * 0.15, layer: r(), keep: r(), kx: 1e9, kz: 1e9, col: PAL[Math.floor(r() * PAL.length)].clone().multiplyScalar(1.9 + r() * 0.9) });   // linear albedo ~0.06-0.15: dead leaves, not soot
   }
   geo.setAttribute('aLeaf', new THREE.InstancedBufferAttribute(aLeaf, 4)); geo.setAttribute('aLeaf2', new THREE.InstancedBufferAttribute(aLeaf2, 4));
   const U = { uSteps: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uWet: { value: 1 }, uSky: { value: new THREE.Color(0x46525e) }, uBig: { value: 1e4 } };
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0, side: THREE.DoubleSide });
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U);
-    s.vertexShader = `attribute vec4 aLeaf; attribute vec4 aLeaf2; uniform vec4 uSteps[8]; uniform float uBig;
+    Object.assign(s.uniforms, U, { uFixA: WU.uFixA, uFixB: WU.uFixB, uFixBox: WU.uFixBox, uFixCol: WU.uFixCol, uEnvCol: WU.uEnvCol });
+    s.vertexShader = `attribute vec4 aLeaf; attribute vec4 aLeaf2; uniform vec4 uSteps[8]; uniform float uBig; varying vec3 vLW;
       varying vec2 vLeafUV; varying vec2 vDim; varying float vSeed; varying float vPress; varying float vWet; varying float vTear;
       float gPress;
       vec3 leafPos(vec2 g) {
@@ -429,8 +430,10 @@ function createLeaves(scene, quality) {
         vec3 lpx = leafPos(position.xy + vec2(0.04, 0.0)), lpy = leafPos(position.xy + vec2(0.0, 0.03));
         vec3 cnL = cross(lpx - leafP, lpy - leafP); vec3 objectNormal = dot(cnL, cnL) > 1e-24 ? cnL * inversesqrt(dot(cnL, cnL)) : vec3(0.0, 1.0, 0.0);
         vLeafUV = position.xy; vDim = vec2(aLeaf.y * aLeaf.x * 0.5, aLeaf.x); vSeed = aLeaf2.x; vPress = gPress; vWet = aLeaf2.y; vTear = aLeaf2.z;`)
-      .replace('#include <begin_vertex>', 'vec3 transformed = leafP; transformed.y -= gPress * 0.004;');
-    s.fragmentShader = `uniform float uWet, uBig; uniform vec3 uSky; varying vec2 vLeafUV; varying vec2 vDim; varying float vSeed; varying float vPress; varying float vWet; varying float vTear;
+      .replace('#include <begin_vertex>', 'vec3 transformed = leafP; transformed.y -= gPress * 0.004; vLW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = `#define MAXFIX ${MAXFIX}
+      uniform vec4 uFixA[MAXFIX]; uniform vec4 uFixB[MAXFIX]; uniform vec4 uFixBox[MAXFIX]; uniform vec3 uFixCol, uEnvCol; varying vec3 vLW;
+      uniform float uWet, uBig; uniform vec3 uSky; varying vec2 vLeafUV; varying vec2 vDim; varying float vSeed; varying float vPress; varying float vWet; varying float vTear;
       float lh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float ln(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(lh(i), lh(i + vec2(1, 0)), f.x), mix(lh(i + vec2(0, 1)), lh(i + vec2(1, 1)), f.x), f.y); }
       ` + s.fragmentShader
@@ -474,6 +477,19 @@ function createLeaves(scene, quality) {
           normal = (nl > 1e-12 && nl < uBig) ? nP * inversesqrt(nl) : Nn;
           float nn = dot(normal, normal); if (!(nn > 1e-6 && nn < uBig)) normal = vec3(0.0, 0.0, 1.0);
         }`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        // the ward is lit by its tubes in the world shader, not by three.js lights: without this the leaves were near-black
+        // patches on a lit floor. Same falloff and room mask as the floor (materials.js GLSL_F), normal taken as up.
+        { vec3 fixD = vec3(0.0);
+          for (int i = 0; i < MAXFIX; i++) {
+            float I = uFixA[i].w; if (I <= 0.001) continue; vec4 bx = uFixBox[i];
+            float out_ = max(max(bx.x - vLW.x, vLW.x - bx.z), max(bx.y - vLW.z, vLW.z - bx.w)); float room = 1.0 - smoothstep(-0.05, 0.7, out_); if (room <= 0.0) continue;
+            vec3 A = uFixA[i].xyz, AB = uFixB[i].xyz - A; float t = clamp(dot(vLW - A, AB) / max(dot(AB, AB), 1e-4), 0.0, 1.0);
+            vec3 L = A + AB * t - vLW; float d2 = max(dot(L, L), 1e-4);
+            fixD += vec3(clamp((L.y * inversesqrt(d2) + 0.2) / 1.2, 0.0, 1.0) * I / (1.0 + 0.55 * d2) * room);
+          }
+          reflectedLight.directDiffuse += diffuseColor.rgb * uFixCol * fixD;
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * uEnvCol * 1.5; }`)
       .replace('#include <opaque_fragment>', `
         float fres = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 5.0);
         outgoingLight += uSky * (fres * 0.9 * wetA + drop * 0.25 * wetA);
