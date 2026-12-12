@@ -376,7 +376,7 @@ function wardC(n, S) {
       B.sign('AMBULANCES ONLY', 6.2, 1.9, -5.9, 0, 1.4, 0.3, { bg: '#e8e0c8', fg: '#a02020' });
       // ---- more from the reference: what the ceiling, the walls and the floor of a real public lobby carry
       // lit EXIT signs over both doors (the one over the ward doors flickers green on the wet floor)
-      for (const [x, z, ry] of [[8, 11.97, PI], [8, 0.03, 0]]) { B.box('paint', x, 2.95, z, 0.62, 0.24, 0.05, C(0xe8e8e0)); B.sign('EXIT', x, 2.95, z + (ry ? -0.03 : 0.03), ry, 0.5, 0.18, { bg: '#1d8a3a', fg: '#f2fff2', font: 'bold 64px sans-serif', age: 0.2 }); B.glow(x, 2.95, z + (ry ? -0.12 : 0.12), 0.09, 0.3, 2); }
+      for (const [x, z, ry] of [[8, 11.97, PI], [8, 0.03, 0]]) { B.box('paint', x, 2.95, z, 0.62, 0.24, 0.05, C(0xe8e8e0)); B.sign('EXIT', x, 2.95, z + (ry ? -0.03 : 0.03), ry, 0.5, 0.18, { bg: '#1d8a3a', fg: '#f2fff2', font: 'bold 64px sans-serif', age: 0.2, lit: 1.3 }); B.glow(x, 2.95, z + (ry ? -0.12 : 0.12), 0.16, 0.3, 3); }   // v2 look pass: lightbox face + green haze (was an amber blob)
       // ceiling: supply-air diffusers, sprinkler heads, smoke detectors, a bundle of cable hanging out of the missing tile
       for (const [x, z] of [[4.8, 6], [11.2, 3.6], [11.2, 9.6], [8, 6]]) { B.box('metal', x, 3.385, z, 0.58, 0.02, 0.58, C(0xc8c8c0)); for (let k = -2; k <= 2; k++) B.box('metal', x + k * 0.1, 3.37, z, 0.02, 0.012, 0.5, C(0x8a8a84)); B.decal(0, x, 3.39, z, 'ceil', 0, 0.9, 0.9, 0, 0.8); }
       for (let x = 2.2; x < 16; x += 3) for (let z = 1.8; z < 12; z += 3) { B.cyl('metal', x, 3.37, z, 0.015, 0.05, C(0xb8a860), { seg: 6 }); }

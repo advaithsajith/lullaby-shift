@@ -560,6 +560,56 @@ function createLeaves(scene, quality) {
 }
 
 // ------------------------------------------------------------------ phone
+// v2 look pass: torch beam haze, a cheap view-space cone. One closed cone mesh (48 triangles) drawn back faces only, so
+// each pixel the beam covers runs one fragment; that fragment marches its own view ray through the cone in 8 steps and
+// adds up the light in the air analytically (bright on the axis, soft at the edge, fading with distance). No depth
+// texture and no extra pass, so it works on phones. The core passes a wall test (setBeamClip) so the haze stops at the
+// wall the torch points at.
+const BEAM = { len: 5.0, r: 1.1 };   // ~12 degree half-angle: the hot core of the spot (0.46 rad, penumbra 0.65)
+function beamGeometry(len, r) { const g = new THREE.ConeGeometry(r, len, 16, 1, false); g.rotateX(Math.PI / 2); g.translate(0, 0, -len / 2); return g; }
+function beamMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uI: { value: 0 }, uGain: { value: 0.45 }, uFloor: { value: -1e3 }, uStop: { value: BEAM.len }, uCol: { value: new THREE.Color(0xfff1dc) }, uLen: { value: BEAM.len }, uTan: { value: BEAM.r / BEAM.len } },
+    vertexShader: /* glsl */`
+      varying vec3 vW; varying vec3 vA; varying vec3 vX;
+      #include <common>
+      #include <fog_pars_vertex>
+      void main(){
+        vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz;
+        vA = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; vX = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, -1.0));
+        vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: /* glsl */`
+      uniform float uI, uGain, uLen, uTan, uFloor, uStop; uniform vec3 uCol; varying vec3 vW; varying vec3 vA; varying vec3 vX;
+      #include <common>
+      #include <fog_pars_fragment>
+      void main(){
+        vec3 X = normalize(vX); vec3 D = vW - cameraPosition; float sMax = length(D); D /= sMax;
+        float ds = sMax / 8.0, sum = 0.0;
+        for (int i = 0; i < 8; i++) {
+          vec3 q = cameraPosition + D * ((float(i) + 0.5) * ds) - vA;
+          float u = dot(q, X); if (u <= 0.0 || u > uStop || q.y + vA.y < uFloor) continue;   // clipped at the floor and at the wall ahead
+          float rr = length(q - X * u) / (u * uTan + 0.03);
+          float t = u / uLen;
+          sum += (exp(-rr * rr * 3.0) * 0.7 + smoothstep(1.0, 0.7, rr) * 0.45) * pow(max(1.0 - t, 0.0), 1.7) * smoothstep(0.15, 0.7, u);   // hot axis + a defined edge
+        }
+        float dust = 0.85 + 0.15 * sin(vW.x * 3.1 + vW.y * 2.3) * sin(vW.z * 2.7 - vW.y * 1.7);   // a little texture in the air
+        gl_FragColor = vec4(uCol * sum * ds * dust * uI * uGain, 1.0);
+        #ifdef USE_FOG
+        #ifdef FOG_EXP2
+          float ffog = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
+        #else
+          float ffog = smoothstep(fogNear, fogFar, vFogDepth);
+        #endif
+        gl_FragColor.rgb *= 1.0 - ffog * 0.6;   // additive: fades in fog, never to the fog colour
+        #endif
+      }`,
+    // no depth test: the floor and the wall ahead are clipped in the shader instead, so the cone never shows the hard
+    // line where a mesh would cut it
+    transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, fog: true,
+  });
+}
 function createPhone(quality) {
   const g = new THREE.Group();
   const W = 0.0725, H = 0.152, D = 0.0086;
@@ -579,13 +629,18 @@ function createPhone(quality) {
   const glow = new THREE.PointLight(0x9fc4ff, 0, 1.6, 2); glow.position.set(0, -0.01, 0.05); g.add(glow);
   const torch = new THREE.SpotLight(0xfff1dc, 0, 22, 0.46, 0.65, 1.4); torch.position.copy(led.position); g.add(torch);
   const tgt = new THREE.Object3D(); tgt.position.set(-0.024, 0.048 + 0.2, -4); g.add(tgt); torch.target = tgt;
+  // v2 look pass: the beam in the air. One soft additive cone along the torch (open, 16 sides, 32 triangles), so the
+  // light reads as a cone in a dark corridor without a volumetric pass. Bright near the phone and fading out by the far
+  // end, soft at its silhouette, never in your face. Hidden (no draw call) while the torch is off.
+  const beam = new THREE.Mesh(beamGeometry(BEAM.len, BEAM.r), beamMaterial());
+  beam.position.copy(led.position); beam.rotation.x = Math.atan2(0.2, 4); beam.visible = false; beam.frustumCulled = false; beam.renderOrder = 4; g.add(beam);
   // default screen: dim lock screen until the core draws
   { const x = cv.getContext('2d'); const gr = x.createLinearGradient(0, 0, 0, 1080); gr.addColorStop(0, '#0d1a1f'); gr.addColorStop(1, '#040607'); x.fillStyle = gr; x.fillRect(0, 0, 540, 1080); x.fillStyle = '#cfe6ea'; x.font = '200 150px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText('03:40', 270, 330); x.font = '28px system-ui, sans-serif'; x.fillStyle = '#7d9aa0'; x.fillText('St. Wren’s Rota · Ward C, Nights', 270, 390); }
   const sample = canvas(4, 8), sx = sample.getContext('2d', { willReadFrequently: true });
   const avg = new THREE.Color(0.6, 0.75, 1); let lum = 0.25;
   function resample() { try { sx.drawImage(cv, 0, 0, 4, 8); const d = sx.getImageData(0, 0, 4, 8).data; let r = 0, gg = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; } const n = d.length / 4 * 255; avg.setRGB(r / n, gg / n, b / n, THREE.SRGBColorSpace); lum = 0.2126 * avg.r + 0.7152 * avg.g + 0.0722 * avg.b; } catch (e) { /* tainted canvas: keep last */ } }
   resample();
-  return { group: g, shell, screen, screenMat, crack, glow, torch, led, canvas: cv, tex, avg, get lum() { return lum; }, resample, W, H, D };
+  return { group: g, shell, screen, screenMat, crack, glow, torch, beam, led, canvas: cv, tex, avg, get lum() { return lum; }, resample, W, H, D };
 }
 
 // ------------------------------------------------------------------ body
@@ -678,6 +733,8 @@ export function createBody(scene, camera, { quality = 1 } = {}) {
       markDirty() { ph.tex.needsUpdate = true; st.pendingSample = true; },
       setRaised(t) { st.raiseT = clamp(t, 0, 1); },
       setTorch(on) { st.torch = !!on; },
+      setBeamClip(fn) { st.beamClip = fn; },               // v2 look pass: fn(x, z) -> true inside a wall
+      setBeamHaze(k) { st.beamHaze = k; },                 // v2 look pass: 0..1, how much the beam shows in the air (the dark)
       buzz() { st.buzz = 1; },
       setScreenOn(on) { st.screenOn = !!on; },          // extra: dead battery
       setCracked(on) { ph.crack.visible = !!on; },       // extra: Night 4 crack
@@ -831,6 +888,15 @@ export function createBody(scene, camera, { quality = 1 } = {}) {
       ph.glow.intensity = scr * (0.04 + ph.lum * 0.32) * (1 + 2.5 * st.ld * (1 - R)) * (1 + 0.04 * Math.sin(t * 9));
       ph.torch.intensity = st.torch ? 14 * (1 - 0.06 * Math.max(0, Math.sin(t * 13.7) * Math.sin(t * 3.1))) : 0;
       ph.led.material.color.setHex(st.torch ? 0xffffff : 0x2a2a2a);
+      // v2 look pass: the beam haze follows the torch; stop it at the floor and at the first wall along its axis
+      ph.beam.visible = st.torch;
+      if (st.torch) {
+        const bu = ph.beam.material.uniforms; bu.uI.value = ph.torch.intensity / 14 * (st.beamHaze ?? 1); bu.uFloor.value = floorY + 0.01;
+        let stop = BEAM.len;
+        if (st.beamClip) { ph.beam.updateWorldMatrix(true, false); const e = ph.beam.matrixWorld.elements, ax = e[12], az = e[14]; let dx = -e[8], dz = -e[10]; const hl = Math.hypot(dx, dz);
+          if (hl > 0.2) { dx /= hl; dz /= hl; for (let d = 0.3; d < BEAM.len; d += 0.35) if (st.beamClip(ax + dx * d, az + dz * d)) { stop = d / hl; break; } } }
+        bu.uStop.value = stop;
+      }
 
       skin.update(); fabric.update(); misc.update();
       leaves.update(dt, { x: camPos.x, z: camPos.z, floorY });

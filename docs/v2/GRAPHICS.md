@@ -207,6 +207,54 @@ profile); fixed in `body/index.js`.
   torch in the dark corridors before any volumetric.
 - Budget: no extra passes.
 - Check: a dark corridor still frame: grain not visible at arm's length on a phone; the torch beam shows as a cone.
+- **Done (Dec 12, branch `v2-look-pass`).** What changed:
+  - **Grain** (`world/post.js`): base `uGrain` 0.035 → **0.02**; the fear ramp (`+ uFear * 0.04`) is unchanged.
+  - **Bloom** (`world/post.js`): the composite weights the tight bloom level over the wide one (`tB1 * 1.2 + tB2 * 0.6`,
+    was `tB1 + tB2 * 1.3`), so bright things get a hot edge with haze falling off, not a broad flat halo. Same passes,
+    same threshold (luminance > 1.0), so only bright things bloom.
+  - **Glow points** (`world/materials.js` `glowMaterial`): a small hot core plus haze that falls off to zero at the sprite
+    edge, instead of a filled disc with a linear ramp. New colour 3: EXIT-sign haze (green, no core, a rare dip).
+  - **EXIT signs** (`cells.js` lobby, `signMaterial` `lit` option): the face is a lightbox (emissive through its own
+    texture, so only the pale letters reach the bloom threshold); the amber blob that sat over the word is now a faint
+    green haze.
+  - **Call-bell lamp** (`main.js` `bellLamp`): red glass with a thin fresnel rim and a lit core over a dim body, blinking
+    with its light, instead of a flat red disc.
+  - **Phone**: the screen stays at ≤ 1.0 (no bloom, no halo), checked raised in the dark. No lure lights exist in `src/`
+    yet (they come with item 5); use `glowMaterial` or the lamp's rim shader for them.
+  - **Torch beam** (`body/index.js` `beamMaterial`, `main.js` two lines): one closed cone (48 triangles) on the phone
+    torch, back faces only, no depth test. Each covered pixel marches its view ray through the cone in 8 steps and sums
+    the light in the air (bright axis, defined soft edge, fading over 5 m), clipped in the shader at the floor and at the
+    first wall along the torch (a 2D `world.collide` march on the CPU, ≤ 14 calls a frame). Scaled by `world.darkAt`, so
+    it shows in the dark and barely in lit rooms. Hidden while the torch is off.
+- **Numbers** (headless Chrome, harness in `docs/v2/look-pass/harness/`). Rows matching the baseline table (desktop
+  quality, as the baseline was measured) are identical before and after:
+
+  | Scene | Viewport | Before calls / tris | After calls / tris |
+  |---|---|---|---|
+  | Night 1 | 390x844 | 73 / 175.7k | 73 / 175.7k |
+  | Night 3 | 390x844 | 68 / 181.1k | 68 / 181.1k |
+  | Night 1 | 1280x720 | 98 / 176.2k | 98 / 176.2k |
+  | Night 5 | 1280x720 | 33 / 167.1k | 33 / 167.1k |
+  | Night 1, phone emulated (touch), torch off | 390x844 | 68 / 99.5k | 68 / 99.5k |
+  | Night 1, phone emulated, torch on | 390x844 | 63 / 99.1k | 64 / 99.1k |
+  | Night 3, phone emulated, torch on | 390x844 | 64 / 102.0k | 65 / 102.1k |
+  | Night 5, phone emulated, torch on | 390x844 | 24 / 94.3k | 25 / 94.3k |
+
+  Passes: unchanged (scene, bright, 2 × blur pair, copy, composite; SSAO on desktop only). The beam costs **+1 draw call
+  and +48 triangles while the torch is on**, and its fragments (8-step loop) cover only the beam. SwiftShader frame times
+  are CPU noise (35–95 ms either way), so **frame time on the mid phone still needs the Mac/Android `window.__perf`
+  check**, torch on, in a dark corridor. No page errors in any run.
+- **Check results** (stills in `docs/v2/look-pass/`, before and after from identical poses):
+  - Dark corridor, 390x844, tubes at the game's lights-out level, torch on (`corridor-dark-before.png`,
+    `corridor-dark-after.png`): the beam shows as a soft cone from the phone to where it meets the floor; before, only
+    the spot on the floor. Grain, measured as high-pass noise in the black ceiling: 1.01 → 0.65 levels of 255 (in a dark
+    lobby: 1.23 → 0.86), under one level, so not visible at arm's length.
+  - EXIT sign (`exit-sign-*.jpg`, `exit-sign-dark-*.jpg`) and call lamp (`call-light-*.jpg`), close crops in
+    `zoom-rim-not-halo.jpg`: before, a flat cream disc over the word EXIT and a flat red disc; after, a lit face with the
+    letters' edge blooming and a little green haze, and a lamp with a bright rim and lit core.
+  - Phone raised in the dark (`phone-raised-*.jpg`): no halo before or after.
+  - Gentle Mode with post off (`gentle-nopost-corridor-after.jpg`) and desktop 1280x720 (`corridor-dark-1280-after.jpg`):
+    run without errors; the beam is fainter without the post tone mapping, as intended.
 
 ### 7. Prerendered dream plates
 - The eight dream backdrops in `art/` are 20–30 KB JPEGs. Remake them as Blender renders through the cinema skill

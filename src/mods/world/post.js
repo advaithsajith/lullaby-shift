@@ -75,7 +75,7 @@ export function createPost(renderer, { quality = 1, scale } = {}) {
 
   const comp = new THREE.ShaderMaterial({
     uniforms: { tSrc: { value: null }, tB1: { value: null }, tB2: { value: null }, tAO: { value: null }, uAO: { value: 0 }, uTime: { value: 0 }, uFear: { value: 0 }, uHit: { value: 0 },
-      uBloom: { value: 0.65 }, uGrain: { value: 0.035 }, uRes: { value: new THREE.Vector2(1, 1) }, uBreath: { value: 0 }, uBig: { value: 1e4 } },
+      uBloom: { value: 0.65 }, uGrain: { value: 0.02 }, uRes: { value: new THREE.Vector2(1, 1) }, uBreath: { value: 0 }, uBig: { value: 1e4 } },
     vertexShader: VS, depthTest: false, depthWrite: false, toneMapped: true,
     fragmentShader: /* glsl */`
       uniform sampler2D tSrc, tB1, tB2, tAO; uniform float uAO, uBig; uniform float uTime, uFear, uHit, uBloom, uGrain, uBreath; uniform vec2 uRes; varying vec2 vUv;
@@ -89,7 +89,9 @@ export function createPost(renderer, { quality = 1, scale } = {}) {
         if (!(abs(c.r) + abs(c.g) + abs(c.b) < uBig)) c = vec3(0.0);
         float aoS = texture2D(tAO, vUv).r; if (!(abs(aoS) < uBig)) aoS = 1.0; aoS = clamp(aoS, 0.0, 1.0);
         c *= mix(1.0, pow(aoS, 1.5), min(uAO, 1.0));
-        vec3 bl = texture2D(tB1, vUv).rgb + texture2D(tB2, vUv).rgb * 1.3; if (!(abs(bl.r) + abs(bl.g) + abs(bl.b) < uBig)) bl = vec3(0.0);
+        // v2 look pass: weight the tight level over the wide one, so a bright thing gets a thin hot edge with haze falling
+        // off around it, not a flat uniform halo (v1: tB1 + tB2 * 1.3)
+        vec3 bl = texture2D(tB1, vUv).rgb * 1.2 + texture2D(tB2, vUv).rgb * 0.6; if (!(abs(bl.r) + abs(bl.g) + abs(bl.b) < uBig)) bl = vec3(0.0);
         c += bl * uBloom;
         float lum = dot(c, vec3(0.299, 0.587, 0.114));
         c = mix(c, vec3(lum), uFear * 0.35);                                     // fear drains colour
@@ -99,7 +101,9 @@ export function createPost(renderer, { quality = 1, scale } = {}) {
         gl_FragColor = vec4(max(c, 0.0), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-        // film grain, in display space so it stays even; a little stronger in the dark and when afraid
+        // film grain, in display space so it stays even; a little stronger in the dark and when afraid.
+        // v2 look pass: base 0.02 (v1 0.035), the fear ramp unchanged
+
         float g = h12(gl_FragCoord.xy + fract(uTime * 7.13) * 917.0) - 0.5;
         float dl = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
         gl_FragColor.rgb += g * (uGrain + uFear * 0.04) * (0.6 + 0.4 * (1.0 - dl));
