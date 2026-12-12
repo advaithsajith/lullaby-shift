@@ -24,7 +24,7 @@ export function createScenes(ctx) {
   const black = document.createElement('div'); black.id = 'scblack'; document.body.appendChild(black);
   const setBlack = (v, fade) => { black.style.transition = fade ? `opacity ${fade}s` : 'none'; black.style.opacity = v ? 1 : 0; };
   let nothingT = 0;
-  addEventListener('keydown', e => { if (!G.lock) return; if (/^(Space|KeyF|KeyQ|KeyT|KeyE|KeyC|KeyM|Digit\d|Enter)$/.test(e.code)) { e.stopImmediatePropagation(); e.preventDefault();
+  addEventListener('keydown', e => { if (!G.lock) return; if (/^(Space|KeyF|KeyQ|KeyT|KeyE|KeyC|KeyM|KeyB|Digit\d|Enter)$/.test(e.code)) { e.stopImmediatePropagation(); e.preventDefault();
     if (SC.mode === 'grate' && performance.now() - nothingT > 6000) { nothingT = performance.now(); api.sub('The grate does not move. Nothing you press does anything.', '', 2.4); } } }, true);
   function lock(on) { G.lock = !!on; document.body.classList.toggle('sc-lock', !!on); if (on) { try { api.raise(false); } catch (_) {} } }
 

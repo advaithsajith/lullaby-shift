@@ -33,7 +33,8 @@ export function createPost(renderer, { quality = 1, scale } = {}) {
         // one NaN or Inf pixel (a degenerate normal, a stray value in the reflection probe) would be smeared by the blur
         // into a flashing black block, so drop bad pixels and clamp the rest before blurring
         // isnan() can be folded away by some drivers (old ANGLE, llvmpipe); a compare against a uniform cannot
-        if (!(abs(c.r) + abs(c.g) + abs(c.b) < uBig)) c = vec3(0.0); c = clamp(c, vec3(0.0), vec3(64.0));
+        // clamp first: min/max drop a NaN on D3D (Windows ANGLE), Metal and Vulkan, where the compare below can be folded
+        c = clamp(c, vec3(0.0), vec3(64.0)); if (!(abs(c.r) + abs(c.g) + abs(c.b) < uBig)) c = vec3(0.0);
         float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(uTh, uTh + 0.6, l), 1.0); }` });
   const blur = new THREE.ShaderMaterial({ uniforms: { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } }, vertexShader: VS, depthTest: false, depthWrite: false,
     fragmentShader: /* glsl */`uniform sampler2D tSrc; uniform vec2 uDir; varying vec2 vUv;
@@ -41,7 +42,7 @@ export function createPost(renderer, { quality = 1, scale } = {}) {
         vec3 c = texture2D(tSrc, vUv).rgb * 0.227;
         c += (texture2D(tSrc, vUv + uDir * 1.385).rgb + texture2D(tSrc, vUv - uDir * 1.385).rgb) * 0.316;
         c += (texture2D(tSrc, vUv + uDir * 3.231).rgb + texture2D(tSrc, vUv - uDir * 3.231).rgb) * 0.070;
-        gl_FragColor = vec4(c, 1.0); }` });
+        gl_FragColor = vec4(clamp(c, vec3(0.0), vec3(64.0)), 1.0); }` });   // a bad texel can never spread through the chain
   const copy = new THREE.ShaderMaterial({ uniforms: { tSrc: { value: null } }, vertexShader: VS, depthTest: false, depthWrite: false,
     fragmentShader: /* glsl */`uniform sampler2D tSrc; varying vec2 vUv; void main(){ gl_FragColor = texture2D(tSrc, vUv); }` });
 
@@ -63,13 +64,17 @@ export function createPost(renderer, { quality = 1, scale } = {}) {
         for (int i = 0; i < 10; i++) {
           float fi = float(i) + 0.5, r = sqrt(fi / 10.0) * uRad, a = ang + fi * 2.39996;
           vec3 S = P + (T * cos(a) + Bt * sin(a)) * r + N * (0.05 + 0.25 * r);
-          vec4 q = uProj * vec4(S, 1.0); vec2 uv = q.xy / q.w * 0.5 + 0.5;
+          vec4 q = uProj * vec4(S, 1.0); if (q.w < 0.05) continue;   // a sample beside or behind the eye (a wall you are pressed against)
+          vec2 uv = q.xy / q.w * 0.5 + 0.5;
           if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) continue;
           float sz = viewPos(uv).z;
           float range = smoothstep(0.0, 1.0, uRad / max(abs(P.z - sz), 1e-3));
           occ += (sz >= S.z + 0.02 ? 1.0 : 0.0) * range;
         }
         float ao = clamp(1.0 - occ / 10.0, 0.0, 1.0); if (isnan(ao)) ao = 1.0;
+        // nothing in the first half metre gets AO: that is your own hands and phone, or a wall you have walked into, and the
+        // disc (uRad) is wider than the gap between them, so the whole wall went dark around the hand
+        ao = mix(1.0, ao, smoothstep(0.35, 0.9, -P.z));
         gl_FragColor = vec4(vec3(ao), 1.0);
       }` });
 
@@ -86,12 +91,12 @@ export function createPost(renderer, { quality = 1, scale } = {}) {
         vec2 sh = vUv + d * (uHit * 0.03) * sin(uTime * 40.0);                  // a jolt: the frame swells for a moment
         vec3 c;
         c.r = texture2D(tSrc, sh + d * ca).r; c.g = texture2D(tSrc, sh).g; c.b = texture2D(tSrc, sh - d * ca).b;
-        if (!(abs(c.r) + abs(c.g) + abs(c.b) < uBig)) c = vec3(0.0);
-        float aoS = texture2D(tAO, vUv).r; if (!(abs(aoS) < uBig)) aoS = 1.0; aoS = clamp(aoS, 0.0, 1.0);
+        c = clamp(c, vec3(0.0), vec3(64.0)); if (!(abs(c.r) + abs(c.g) + abs(c.b) < uBig)) c = vec3(0.0);
+        float aoS = texture2D(tAO, vUv).r; aoS = clamp(aoS, 0.0, 1.0); if (!(abs(aoS) < uBig)) aoS = 1.0;
         c *= mix(1.0, pow(aoS, 1.5), min(uAO, 1.0));
         // v2 look pass: weight the tight level over the wide one, so a bright thing gets a thin hot edge with haze falling
         // off around it, not a flat uniform halo (v1: tB1 + tB2 * 1.3)
-        vec3 bl = texture2D(tB1, vUv).rgb * 1.2 + texture2D(tB2, vUv).rgb * 0.6; if (!(abs(bl.r) + abs(bl.g) + abs(bl.b) < uBig)) bl = vec3(0.0);
+        vec3 bl = clamp(texture2D(tB1, vUv).rgb * 1.2 + texture2D(tB2, vUv).rgb * 0.6, vec3(0.0), vec3(64.0)); if (!(abs(bl.r) + abs(bl.g) + abs(bl.b) < uBig)) bl = vec3(0.0);
         c += bl * uBloom;
         float lum = dot(c, vec3(0.299, 0.587, 0.114));
         c = mix(c, vec3(lum), uFear * 0.35);                                     // fear drains colour
@@ -127,7 +132,7 @@ export function createPost(renderer, { quality = 1, scale } = {}) {
   }
   resize();
 
-  const api = { _dbg: { comp, bright, ssao },
+  const api = { _dbg: { comp, bright, ssao, main, aoA, bA },
     enabled: true,
     ao: useAO ? 0.85 : 0,   // SSAO strength (desktop only)
     render(scene, camera, dt = 1 / 60) {

@@ -145,19 +145,24 @@ export function createDread(ctx) {
   const rearC = document.createElement('canvas'); rearC.width = RW; rearC.height = RH; const rearX = rearC.getContext('2d'), rearImg = rearX.createImageData(RW, RH);
   const GAM = new Uint8Array(256); for (let i = 0; i < 256; i++) GAM[i] = Math.min(255, Math.round(Math.pow(i / 255, .55) * 255 * 1.15));
   const tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), flipQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
-  function setCam(on) {
+  function setCam(on, auto) {
     if (on && G.battery <= 0) return;
     D.cam = on; camBtn.classList.toggle('on', on); D.camT = 0;
-    if (on) { ctx.togglePhone(true); G.view = 'cam'; if (D.behindArmed || (Math.random() < .12 + faceLevel() * .2 && !G.chase && G.night >= 2)) armBehind(); }
-    else { if (G.view === 'cam') G.view = 'home'; if (D.behindFig) { D.behindFig.visible = false; } }
+    if (on) { D.wasRaised = G.raised; ctx.togglePhone(true); G.view = 'cam'; if (D.behindArmed || (Math.random() < .12 + faceLevel() * .2 && !G.chase && G.night >= 2)) armBehind(); }
+    else { if (G.view === 'cam') G.view = 'home'; if (D.behindFig) { D.behindFig.visible = false; }
+      if (!auto && D.wasRaised === false && G.raised && !G.choice) ctx.togglePhone(false); D.wasRaised = undefined; }   // B again: the phone goes back down if B raised it
     ctx.drawPhone();
   }
   camBtn.onclick = e => { e.stopPropagation(); A.unlock && A.unlock(); if (!G.paused) setCam(!D.cam); };
-  addEventListener('keydown', e => { if (e.code === 'KeyB' && !G.paused) setCam(!D.cam); });
+  addEventListener('keydown', e => { if (e.code === 'KeyB' && !G.paused && !e.repeat && !document.body.classList.contains('sc-lock')) setCam(!D.cam); });
   function renderRear() {
     camera.getWorldPosition(tmpV); camera.getWorldQuaternion(tmpQ);
     rearCam.position.copy(tmpV); rearCam.quaternion.copy(tmpQ).multiply(flipQ); rearCam.rotateX(-.06);
-    rearCam.position.y -= .25; rearCam.translateZ(-.35);
+    rearCam.position.y -= .25;
+    // sit up to 35 cm behind her head, but never through a wall at her back (it used to look out of the far side)
+    { const w = world(), bx = Math.sin(P.yaw), bz = Math.cos(P.yaw); let back = .35;
+      if (w && w.collide) for (let d = .05; d <= .35 + 1e-6; d += .05) { const x = tmpV.x + bx * d, z = tmpV.z + bz * d, c = w.collide(x, z, .12); if (Math.abs(c.x - x) + Math.abs(c.z - z) > 1e-3) { back = Math.max(0, d - .05); break; } }
+      rearCam.translateZ(-back); }
     // the world culls cells outside the forward view: show everything for this one render
     const wr = scene.getObjectByName('lullaby-world'), hidden = [];
     if (wr) for (const ch of wr.children) if (!ch.visible) { hidden.push(ch); ch.visible = true; }
@@ -170,7 +175,7 @@ export function createDread(ctx) {
     rearX.putImageData(rearImg, 0, 0);
   }
   function drawCam(c, W, H) {
-    if (G.battery <= 0) { setCam(false); return false; }
+    if (G.battery <= 0) { setCam(false, true); return false; }
     c.imageSmoothingEnabled = true; c.drawImage(rearC, 0, 0, W, H);
     // the face fills the lower half, mirrored like a selfie
     const lv = faceLevel(), t = D.t;
@@ -370,11 +375,11 @@ export function createDread(ctx) {
     D.t += dt;
     if (D.faceBlink > 0) D.faceBlink -= dt; else if (Math.random() < dt * .25) D.faceBlink = .14;
     D.smile = Math.max(0, D.smile - dt * .8); if (D.cam && faceLevel() > .6 && Math.random() < dt * .06) D.smile = 1.4;
-    if (D.cam) { G.battery = Math.max(0, G.battery - dt * .1); D.camDraw -= dt; if (D.camDraw <= 0) { D.camDraw = 1 / 12; renderRear(); ctx.drawPhone(); } if (!G.raised || G.view !== 'cam') setCam(false); }
+    if (D.cam) { G.battery = Math.max(0, G.battery - dt * .1); D.camDraw -= dt; if (D.camDraw <= 0) { D.camDraw = 1 / 12; renderRear(); ctx.drawPhone(); } if (!G.raised || G.view !== 'cam') setCam(false, true); }
     behindTick(dt); directorTick(dt); bedTick(dt); ballTick(dt);
   }
   function frameTick(dt) { bloodTick(dt, !!D.ball && D.ball.phase !== 'out'); visualsTick(dt); }   // runs even while paused
-  function onNight() { D.bedDone = false; D.next = rnd(70, 130); D.quietFor = 0; if (D.cam) setCam(false); }
+  function onNight() { D.bedDone = false; D.next = rnd(70, 130); D.quietFor = 0; if (D.cam) setCam(false, true); }
   window.__dread = { D, ball, runIncident, INCIDENTS, setCam, shock };
   return { tick, frameTick, afterRender, fov, camFx, drawCam, setCam, ball, onNight, get cam() { return D.cam; }, get ballOn() { return !!D.ball; } };
 }

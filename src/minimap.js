@@ -12,7 +12,7 @@ export function createMinimap(ctx) {
 
   const css = document.createElement('style');
   css.textContent = `#hudmap{position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));width:168px;height:168px;border-radius:50%;pointer-events:none;z-index:3;opacity:0;transition:opacity .35s;box-shadow:0 0 0 2px rgba(200,225,210,.25),0 0 18px rgba(0,0,0,.7)}#hudmap.on{opacity:.9}
-#mapbtn{bottom:calc(148px + env(safe-area-inset-bottom));right:calc(14px + env(safe-area-inset-right))}#mapbtn.on{background:rgba(120,170,190,.32)}body.sc-lock #mapbtn{display:none}`;
+#mapbtn{bottom:calc(148px + env(safe-area-inset-bottom));right:calc(14px + env(safe-area-inset-right))}#mapbtn.on{background:rgba(120,170,190,.32)}body.sc-lock #mapbtn{display:none}body.sc-lock #hudmap{opacity:0}@media (max-height:440px){#hudmap{width:112px;height:112px}}`;
   document.head.appendChild(css);
   const hud = document.createElement('canvas'); hud.id = 'hudmap'; hud.width = hud.height = 168; document.body.appendChild(hud);
   const btn = document.createElement('button'); btn.className = 'rb'; btn.id = 'mapbtn'; btn.textContent = 'Map'; btn.setAttribute('aria-label', 'Ward floor plan'); document.body.appendChild(btn);
@@ -79,7 +79,7 @@ export function createMinimap(ctx) {
     c.strokeStyle = 'rgba(200,225,210,.35)'; c.lineWidth = 2; c.strokeRect(X, Y, MW, MH);
     c.textAlign = 'center'; c.textBaseline = 'top'; c.fillStyle = 'rgba(232,238,228,.5)'; c.font = '400 24px system-ui';
     c.fillText(G.night >= 3 ? 'drawn from memory. it does not quite add up.' : 'only where you have walked', W / 2, Y + MH + 18);
-    c.fillStyle = 'rgba(232,238,228,.35)'; c.font = '400 22px system-ui'; c.fillText('M: home', W / 2, Y + MH + 54); c.textAlign = 'left';
+    c.fillStyle = 'rgba(232,238,228,.35)'; c.font = '400 22px system-ui'; c.fillText(matchMedia('(pointer:coarse)').matches ? 'Map again: home' : 'M: home', W / 2, Y + MH + 54); c.textAlign = 'left';
   }
 
   function toggle(force) {
@@ -94,7 +94,7 @@ export function createMinimap(ctx) {
     const p = { x: P.x, z: P.z };
     if (last) { const d = Math.hypot(p.x - last.x, p.z - last.z); if (d > 6 && dt < .2) shift(p.x - last.x - 0, p.z - last.z - 0); }   // the world moved her: move the map under her
     last = p; reveal(p.x, p.z);
-    drawT -= dt; if (drawT <= 0) { drawT = .25; if (hudOn) paintHud(); }
+    drawT -= dt; if (drawT <= 0) { drawT = .25; if (hudOn) paintHud(); btn.classList.toggle('on', G.raised && !G.choice ? G.view === 'map' : hudOn); }   // a message can swap the phone off the map
   }
   function reset() { seen.clear(); last = null; }
   return { tick, drawPhone, toggle, reset, get hudOn() { return hudOn; }, get explored() { return seen.size; } };

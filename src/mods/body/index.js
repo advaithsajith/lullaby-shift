@@ -894,7 +894,10 @@ export function createBody(scene, camera, { quality = 1 } = {}) {
         const bu = ph.beam.material.uniforms; bu.uI.value = ph.torch.intensity / 14 * (st.beamHaze ?? 1); bu.uFloor.value = floorY + 0.01;
         let stop = BEAM.len;
         if (st.beamClip) { ph.beam.updateWorldMatrix(true, false); const e = ph.beam.matrixWorld.elements, ax = e[12], az = e[14]; let dx = -e[8], dz = -e[10]; const hl = Math.hypot(dx, dz);
-          if (hl > 0.2) { dx /= hl; dz /= hl; for (let d = 0.3; d < BEAM.len; d += 0.35) if (st.beamClip(ax + dx * d, az + dz * d)) { stop = d / hl; break; } } }
+          if (hl > 0.2) { dx /= hl; dz /= hl;
+            // fine steps first: the wall test only sees points within 5 cm of a wall line, and pressed against a wall the
+            // plaster is under 20 cm from the lens (the old first test at 30 cm let the haze draw through it, over the phone)
+            for (let d = 0.02; d < BEAM.len; d += d < 0.8 ? 0.04 : 0.35) if (st.beamClip(ax + dx * d, az + dz * d)) { stop = d / hl; break; } } }
         bu.uStop.value = stop;
       }
 

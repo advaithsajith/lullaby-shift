@@ -26,7 +26,7 @@ varying vec2 vUv; varying float vSeed; varying vec3 vW; varying float vFogDepth;
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
 float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
 void main(){
-  vec2 p = vUv*2.-vec2(1.); float r = length(p), a = atan(p.y,p.x);
+  vec2 p = vUv*2.-vec2(1.); float r = length(p), a = atan(p.y, p.x + 1e-5);   // atan(0,0) is undefined: NaN on some GPUs
   float edge = .62 + .22*n(vec2(a*1.3+vSeed*9., vSeed*3.)) + .13*n(vec2(a*4.+vSeed*5., 2.)) + .05*n(p*9.+vSeed);
   float m = 1. - smoothstep(edge-.07, edge, r);
   if(m < .01) discard;
@@ -260,7 +260,7 @@ export function createGoop(ctx) {
     if (S.safe && ctx.teleport) ctx.teleport(S.safe.x, S.safe.z, P.yaw);
     for (const b of blobs) if (Math.hypot(b.x - P.x, b.z - P.z) < 3.2) b.on = false;     // you crawled out of it
     rebuild();
-    ov.className = ''; G.paused = false; S.poison = .38; S.shown = .38;
+    ov.className = ''; if (g) setTimeout(() => { ov.style.transition = ''; }, 50); G.paused = false; S.poison = .38; S.shown = .38;
     G.t += 25; G.battery = Math.max(0, G.battery - 6); P.sweat = Math.min(1, P.sweat + .3); P.fear = Math.min(1, P.fear + .3);
     ctx.sub(['Your knees go. The floor is warm against your cheek, and it breathes with you.', 'There is something in the veins of your wrists. It is humming.', 'You lost twenty-five minutes. Your mouth tastes of the pool.'], '', 3);
     S.collapsing = false;

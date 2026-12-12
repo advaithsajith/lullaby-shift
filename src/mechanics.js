@@ -27,8 +27,8 @@ export function createMechanics(ctx) {
   const st = document.createElement('style');
   st.textContent = `#lids{position:fixed;inset:0;pointer-events:none;z-index:6}
 #lids i{position:absolute;left:-5%;right:-5%;height:52%;background:#020302;transition:transform .16s ease-in;will-change:transform}
-#lids .lt{top:0;transform:translateY(-102%);border-radius:0 0 50% 50%/0 0 22% 22%;box-shadow:0 10px 40px 20px #020302}
-#lids .lb{bottom:0;transform:translateY(102%);border-radius:50% 50% 0 0/22% 22% 0 0;box-shadow:0 -10px 40px 20px #020302}
+#lids .lt{top:0;transform:translateY(calc(-100% - 90px));border-radius:0 0 50% 50%/0 0 22% 22%;box-shadow:0 10px 40px 20px #020302}
+#lids .lb{bottom:0;transform:translateY(calc(100% + 90px));border-radius:50% 50% 0 0/22% 22% 0 0;box-shadow:0 -10px 40px 20px #020302}
 #lids.heavy i{transition-duration:.45s}
 #lids.shut .lt{transform:translateY(0)} #lids.shut .lb{transform:translateY(0)}
 #lids.droop .lt{transform:translateY(-78%)} #lids.droop .lb{transform:translateY(84%)}

@@ -520,6 +520,7 @@ body = createBody(scene, camera, { quality: QUAL });
 const lure = createLure({ scene, camera, renderer }); window.__lure = lure;
 // debug jumps to each Lure beat: ?lure=found|overgrown (the endings shots), ?lure=gills|eastwing|grate (with ?night=1|4|5)
 const LURE_JUMP = { gills: ['galE4', 27.5, 38.2, 0], eastwing: ['stairwin', null, null, -Math.PI / 2] };
+window.__dbg = { world: () => world, mv, camera, renderer, THREE, scene };   // test hook: headless checks teleport against walls
 window.__lureJump = (k) => { if (k === 'grate') { mv.teleport(-9.6, -76.9, Math.PI / 2); return true; } const j = LURE_JUMP[k]; if (!j || !world.warp) return false; const w = world.warp(j[0], j[1], j[2]); if (!w) return false; mv.teleport(w.x, w.z, j[3]); return w; };
 const fauna = createFauna(scene, { quality: QUAL, touch: TOUCH }); fauna.setAudio(A);
 A.onHeard && A.onHeard(() => { if (hunt.on) hunt.boost = 4; });
