@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lullaby Shift: a night shift at St. Wren's</title>
+<meta name="description" content="Five night shifts on Ward C of St. Wren's children's hospital. A first-person horror game you can play in your browser, or download for Windows, Mac, Linux and Android.">
+<meta name="theme-color" content="#050806">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Lullaby Shift">
+<meta property="og:description" content="Room 12 is ringing. Five night shifts on Ward C. A first-person horror game, free in your browser.">
+<meta property="og:image" content="https://advaithsajith.github.io/lullaby-shift/img/social.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="play/icon-192.png">
+<link rel="apple-touch-icon" href="play/apple-touch-icon.png">
+<link rel="manifest" href="play/manifest.webmanifest">
+<link rel="preload" href="fonts/fell-sc.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/hero.jpg" as="image">
+<script>
+/* opened from a home-screen icon: go straight to the game */
+if (matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone) location.replace('play/');
+</script>
+<style>
+@font-face{font-family:Fell SC;src:url(fonts/fell-sc.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Fell;src:url(fonts/fell.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Fell;font-style:italic;src:url(fonts/fell-i.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Elite;src:url(fonts/elite.woff2) format('woff2');font-display:swap}
+:root{--bg:#050806;--bg2:#0a100c;--ink:#e6e0cf;--dim:#9aa596;--green:#7fae8a;--sick:#b8c98a;--red:#a3121a;--red2:#e0242c;--line:rgba(230,224,207,.12);
+  --serif:'Fell',Georgia,'Times New Roman',serif;--title:'Fell SC','Fell',Georgia,serif;--type:'Elite','Courier New',monospace}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--ink);scroll-behavior:smooth}
+body{margin:0;font:19px/1.6 var(--serif);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:var(--sick)}
+img{max-width:100%;display:block}
+/* film grain + vignette over everything */
+body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:50;opacity:.09;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain 1s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-4%)}60%{transform:translate(-4%,1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
+
+/* ---------------- hero */
+.hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:0 6vw 9vh;overflow:hidden;isolation:isolate}
+.hero .bg{position:absolute;inset:0;z-index:-2;background:#000 url(img/hero.jpg) center 40%/cover no-repeat;transform:scale(1.06);animation:breathe 14s ease-in-out infinite alternate;filter:saturate(.85) contrast(1.05)}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:
+  radial-gradient(ellipse 80% 70% at 55% 40%,transparent 0,rgba(5,8,6,.55) 60%,var(--bg) 100%),
+  linear-gradient(180deg,rgba(5,8,6,.65) 0,transparent 22%,transparent 50%,var(--bg) 97%)}
+@keyframes breathe{from{transform:scale(1.06)}to{transform:scale(1.12) translateY(-1%)}}
+.pager{position:absolute;top:22px;left:6vw;right:6vw;display:flex;justify-content:space-between;align-items:center;font:15px var(--type);letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
+.pager .call{color:#fff;background:var(--red);padding:6px 14px;border-radius:6px;box-shadow:0 0 24px rgba(224,36,44,.55);animation:ring 1.6s steps(1) infinite}
+@keyframes ring{0%,60%{opacity:1}61%,100%{opacity:.25}}
+.pager nav a{color:var(--dim);text-decoration:none;margin-left:22px}
+.pager nav a:hover{color:var(--ink)}
+h1.logo{font:400 clamp(64px,12vw,176px)/.86 var(--title);margin:0;letter-spacing:-.01em;color:#efe9d6;text-shadow:0 0 40px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.9);animation:flick 7s infinite}
+@keyframes flick{0%,100%{opacity:1}91%{opacity:1}91.5%{opacity:.35}92%{opacity:1}93.4%{opacity:.6}94%{opacity:1}}
+.kicker{font:15px var(--type);letter-spacing:.32em;text-transform:uppercase;color:var(--green);margin:0 0 14px}
+.lede{max-width:640px;font-size:clamp(19px,2vw,23px);font-style:italic;color:#d9d3c2;margin:22px 0 30px;text-shadow:0 1px 12px #000}
+.ctas{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:10px;font:17px var(--type);letter-spacing:.12em;text-transform:uppercase;text-decoration:none;padding:16px 26px;border-radius:4px;border:1px solid var(--line);color:var(--ink);background:rgba(5,8,6,.55);backdrop-filter:blur(4px);transition:.25s}
+.btn:hover{border-color:var(--ink);background:rgba(230,224,207,.08)}
+.btn.play{background:var(--red);border-color:var(--red2);color:#fff;box-shadow:0 0 0 0 rgba(224,36,44,.6);animation:pulse 2.4s infinite}
+.btn.play:hover{background:var(--red2)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(224,36,44,.55)}70%{box-shadow:0 0 0 22px rgba(224,36,44,0)}100%{box-shadow:0 0 0 0 rgba(224,36,44,0)}}
+.meta{margin-top:26px;font:14px var(--type);letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.meta b{color:var(--ink);font-weight:400}
+.scroll{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font:12px var(--type);letter-spacing:.3em;color:var(--dim);animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translate(-50%,6px)}}
+
+/* ---------------- sections */
+section{position:relative;padding:clamp(70px,11vw,140px) 6vw}
+.wrap{max-width:1180px;margin:0 auto}
+h2{font:400 clamp(38px,5vw,64px)/1 var(--title);margin:0 0 10px;color:#efe9d6}
+.eyebrow{font:14px var(--type);letter-spacing:.3em;text-transform:uppercase;color:var(--red2);margin:0 0 14px}
+p.big{font-size:clamp(20px,2.2vw,26px);max-width:780px;line-height:1.5}
+.dim{color:var(--dim)}
+hr.tear{border:0;height:28px;margin:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 28' preserveAspectRatio='none'%3E%3Cpath d='M0 14 L40 9 L80 17 L130 6 L170 15 L220 11 L260 19 L320 8 L360 13 L420 5 L470 16 L520 10 L560 18 L620 7 L670 14 L720 9 L760 20 L820 6 L870 15 L930 10 L980 17 L1040 8 L1090 14 L1140 7 L1200 13' fill='none' stroke='%23a3121a' stroke-width='1.4' opacity='.55'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+
+/* story with a texted phone */
+.story{display:grid;grid-template-columns:1.25fr .9fr;gap:clamp(30px,6vw,90px);align-items:center}
+.phone{justify-self:center;width:min(330px,80vw);aspect-ratio:9/18;border-radius:38px;background:#020302;border:10px solid #121612;box-shadow:0 30px 80px rgba(0,0,0,.8),0 0 0 1px #2a2f2a,0 0 60px rgba(127,174,138,.08);padding:28px 18px;display:flex;flex-direction:column;gap:12px;font:15px/1.35 system-ui,-apple-system,sans-serif;transform:rotate(-3deg)}
+.phone .clock{font:200 64px/1 system-ui,sans-serif;text-align:center;color:#e8eee4;margin:4px 0 0}
+.phone .sub{text-align:center;color:rgba(232,238,228,.55);font-size:13px;margin-bottom:12px}
+.bub{max-width:82%;padding:9px 13px;border-radius:16px;background:#1b211c;color:#d7ddd3;opacity:0;transform:translateY(8px);transition:.6s}
+.bub.me{align-self:flex-end;background:#2e4a38}
+.bub.ellie{color:#e7c9c9;background:#2a1517}
+.phone.on .bub{opacity:1;transform:none}
+.phone.on .bub:nth-child(4){transition-delay:.4s}.phone.on .bub:nth-child(5){transition-delay:1.4s}.phone.on .bub:nth-child(6){transition-delay:2.6s}.phone.on .bub:nth-child(7){transition-delay:3.8s}
+.phone .ringing{margin-top:auto;background:var(--red);color:#fff;text-align:center;font-weight:700;letter-spacing:.04em;padding:12px;border-radius:12px;animation:ring 1.6s steps(1) infinite}
+
+/* features */
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:50px}
+.feat{position:relative;border:1px solid var(--line);background:var(--bg2);border-radius:6px;overflow:hidden}
+.feat img{aspect-ratio:16/10;object-fit:cover;width:100%;filter:saturate(.8);transition:transform 1.2s,filter .6s}
+.feat:hover img{transform:scale(1.05);filter:saturate(1)}
+.feat div{padding:20px 22px 24px}
+.feat h3{font:400 27px/1.1 var(--title);margin:0 0 8px;color:#efe9d6}
+.feat p{margin:0;font-size:17px;color:#c9c4b4}
+
+/* things on the ward */
+.cast{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;margin-top:50px}
+.who{position:relative;min-height:420px;border-radius:6px;overflow:hidden;display:flex;align-items:flex-end;border:1px solid var(--line)}
+.who img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.8) brightness(.85);transition:transform 6s ease-out}
+.who:hover img{transform:scale(1.08)}
+.who::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,8,6,.96) 0,rgba(5,8,6,.4) 45%,transparent 75%)}
+.who div{position:relative;z-index:1;padding:26px 28px}
+.who h3{font:400 40px/1 var(--title);margin:0 0 6px}
+.who .tag{font:13px var(--type);letter-spacing:.25em;text-transform:uppercase;color:var(--red2);margin:0 0 8px}
+.who p{margin:0;font-size:17px;color:#d2ccbb;max-width:460px}
+
+/* gallery */
+.gal{display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:150px;gap:10px;margin-top:44px}
+.gal a{position:relative;overflow:hidden;border-radius:4px;background:#000;border:1px solid var(--line)}
+.gal a img{width:100%;height:100%;object-fit:cover;transition:transform .8s,filter .6s;filter:saturate(.85)}
+.gal a:hover img{transform:scale(1.06);filter:saturate(1.05)}
+.gal .w3{grid-column:span 3;grid-row:span 2}.gal .w2{grid-column:span 2;grid-row:span 2}.gal .w4{grid-column:span 4;grid-row:span 2}
+.gal a.gore img{filter:blur(22px) brightness(.5)}
+.gal a.gore::after{content:"Graphic: blood and gore. Click to view.";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font:14px var(--type);letter-spacing:.12em;text-transform:uppercase;color:#f1d6d6}
+.gal a.gore.seen img{filter:saturate(.85)}.gal a.gore.seen::after{display:none}
+.lb{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center;padding:3vw;cursor:zoom-out}
+.lb.on{display:flex}.lb img{max-height:92vh;box-shadow:0 0 80px #000}
+
+/* trailer */
+.trailer{display:block;position:relative;border-radius:6px;overflow:hidden;border:1px solid var(--line);margin-top:40px;aspect-ratio:16/9;background:#000}
+.trailer img{width:100%;height:100%;object-fit:cover;opacity:.8;transition:.6s}
+.trailer:hover img{opacity:1;transform:scale(1.02)}
+.trailer span{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:flex-start;padding:clamp(18px,3vw,36px)}
+.trailer span i{width:96px;height:96px;border-radius:50%;background:rgba(163,18,26,.88);box-shadow:0 0 50px rgba(224,36,44,.6);display:flex;align-items:center;justify-content:center}
+.trailer span i::after{content:"";border-left:28px solid #fff;border-top:17px solid transparent;border-bottom:17px solid transparent;margin-left:8px}
+
+/* downloads */
+.dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:40px}
+.dl a{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:20px 22px;background:var(--bg2);transition:.25s}
+.dl a:hover{border-color:var(--green);background:#0e1611}
+.dl b{display:block;font:400 25px/1.1 var(--title);margin-bottom:4px}
+.dl small{font:13px var(--type);letter-spacing:.08em;color:var(--dim)}
+.dl a.web{border-color:var(--red);background:linear-gradient(135deg,#2a0709,#120405)}
+
+/* report-style content warning */
+.report{max-width:900px;margin:0 auto;border:1px solid rgba(224,36,44,.35);background:#0b0707;padding:clamp(26px,4vw,48px);font:16px/1.7 var(--type);color:#d8cfc4;position:relative}
+.report::before{content:"WARD C · INCIDENT FILE";position:absolute;top:-11px;left:24px;background:var(--bg);padding:0 10px;color:var(--red2);letter-spacing:.25em;font-size:12px}
+.report h2{font:400 34px var(--title);color:#efe9d6;margin:0 0 16px}
+.report ul{columns:2;column-gap:36px;padding-left:20px;margin:16px 0}
+.report li{break-inside:avoid;margin-bottom:4px}
+.report li.new{color:#f3b4b4}
+.stamp{display:inline-block;border:2px solid var(--red2);color:var(--red2);padding:4px 12px;transform:rotate(-4deg);letter-spacing:.2em;margin-bottom:14px;font-size:14px}
+
+footer{padding:60px 6vw 80px;text-align:center;color:var(--dim);font-size:15px;border-top:1px solid var(--line)}
+footer .q{font:italic 22px var(--serif);color:#cfc9b8;margin-bottom:18px}
+
+.reveal{opacity:0;transform:translateY(24px);transition:opacity 1s,transform 1s}
+.reveal.in{opacity:1;transform:none}
+
+@media (max-width:900px){
+  .story{grid-template-columns:1fr}.feats{grid-template-columns:1fr}.cast{grid-template-columns:1fr}
+  .gal{grid-template-columns:repeat(2,1fr);grid-auto-rows:130px}.gal .w3,.gal .w2,.gal .w4{grid-column:span 2;grid-row:span 2}
+  .report ul{columns:1}.pager nav{display:none}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="bg" role="img" aria-label="Hale the porter at the end of a dark hospital corridor, lit by a phone torch"></div>
+  <div class="pager"><span class="call">Room 12: calling</span><nav><a href="#story">Story</a><a href="#ward">The ward</a><a href="#shots">Screenshots</a><a href="#download">Download</a><a href="#warning">Content warning</a></nav></div>
+  <p class="kicker">St. Wren's Children's Hospital · Ward C · 00:00 to 06:00</p>
+  <h1 class="logo">Lullaby Shift</h1>
+  <p class="lede">Five night shifts. The call bells ring from rooms that should be empty, a dead girl keeps texting your phone, and the porter is listening for your breath.</p>
+  <div class="ctas">
+    <a class="btn play" href="play/">▶ Play free in your browser</a>
+    <a class="btn" href="#download">Download v2.0.0</a>
+    <a class="btn" href="https://github.com/advaithsajith/lullaby-shift">Source on GitHub</a>
+  </div>
+  <p class="meta"><b>First-person horror</b> · 5 nights · 3 endings · 2 to 3 hours · Windows · Mac · Linux · Android · iPhone · Browser · <b>18+</b></p>
+  <span class="scroll">Scroll · if you dare</span>
+</header>
+
+<section id="story">
+  <div class="wrap story">
+    <div class="reveal">
+      <p class="eyebrow">Night nurse wanted</p>
+      <h2>Your rota says the ward is quiet.</h2>
+      <p class="big">You are Mara Okafor, night nurse on Ward C. Your shift starts at midnight and ends at six.</p>
+      <p>The call bells ring from rooms that should be empty. Room 12 rings the most. Your phone buzzes with messages from Ellie Pell, a patient who should not be texting anyone. Hale, the porter, brings you tea and calls you <i>love</i>, and he does not like to see you sitting down.</p>
+      <p>Further in, past the chained stairwell, the hospital floods into pools where something very large moves under the water. It has been waiting for a nurse like you for thirty years.</p>
+    </div>
+    <div class="phone reveal" id="phone">
+      <div class="clock">03:41</div>
+      <div class="sub">Night 4 · Ward C</div>
+      <div class="bub ellie">ellie: are you on tonight</div>
+      <div class="bub ellie">ellie: hes in the corridor</div>
+      <div class="bub me">who is this</div>
+      <div class="bub ellie">ellie: dont sit down</div>
+      <div class="ringing">ROOM 12: CALLING</div>
+    </div>
+  </div>
+</section>
+
+<hr class="tear">
+
+<section id="features">
+  <div class="wrap">
+    <p class="eyebrow reveal">How the night works</p>
+    <h2 class="reveal">Hold your breath. Never run.</h2>
+    <div class="feats">
+      <div class="feat reveal"><img src="img/f-breath.jpg" alt="Hale crouched in torchlight at the end of a corridor" loading="lazy"><div><h3>He hears you breathe</h3><p>With your permission the game listens through your microphone. When the porter is close, hold your breath for real. Nothing is recorded or sent anywhere.</p></div></div>
+      <div class="feat reveal"><img src="img/f-phone.jpg" alt="Mara's phone showing ROOM 12: CALLING" loading="lazy"><div><h3>A phone in your hand</h3><p>It texts, takes calls, maps the ward and lights your way. The front camera shows what's behind you. The battery doesn't last the night.</p></div></div>
+      <div class="feat reveal"><img src="img/f-goop.jpg" alt="Black veins creeping in from the edge of the screen in the pool rooms" loading="lazy"><div><h3>The water gets in</h3><p>Black slime spreads across the ward each night. Stand in it too long and it poisons you: your steps slow, your hearing goes, veins crawl across your sight.</p></div></div>
+      <div class="feat reveal"><img src="img/f-quiet.jpg" alt="The padded quiet room in the basement" loading="lazy"><div><h3>Every bell changes the ending</h3><p>Answer the bell, or don't. Every room you check and every reply you send decides which of three endings you reach on the fifth night.</p></div></div>
+      <div class="feat reveal"><img src="img/f-dream.jpg" alt="A dream of a desolate station platform" loading="lazy"><div><h3>Dreams between shifts</h3><p>Playable dreams of trains, taverns and grey coasts, each one a little further from the shore.</p></div></div>
+      <div class="feat reveal"><img src="img/f-pool.jpg" alt="The glass skylights over the flooded pool hall" loading="lazy"><div><h3>The pool rooms</h3><p>Under the hospital, tiled halls flood into pools that go down further than any pool should. Wade in. Don't look straight down.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="ward" style="background:linear-gradient(180deg,var(--bg),#070b08 50%,var(--bg))">
+  <div class="wrap">
+    <p class="eyebrow reveal">Who else is on tonight</p>
+    <h2 class="reveal">You are not alone on Ward C.</h2>
+    <div class="cast">
+      <div class="who reveal"><img src="img/c-hale.jpg" alt="Hale the porter" loading="lazy"><div><p class="tag">The porter</p><h3>Hale</h3><p>Grey coat, soft voice, tea at two. He walks the ward all night and he can hear you breathing. If the lights go out, he gets closer. If you run, he runs too.</p></div></div>
+      <div class="who reveal"><img src="img/c-fish.jpg" alt="The Fish rising out of the hospital pool" loading="lazy"><div><p class="tag">Under the water</p><h3>The Fish</h3><p>Something old lives under St. Wren's. You will only ever see a part of it: a fin, a shadow, an eye the size of a door.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="trailer">
+  <div class="wrap">
+    <p class="eyebrow reveal">Watch</p>
+    <h2 class="reveal">The trailer</h2>
+    <a class="trailer reveal" href="https://youtu.be/SbQDlyrdFwo" target="_blank" rel="noopener"><img src="img/trailer.jpg" alt="Watch the Lullaby Shift trailer on YouTube" loading="lazy"><span><i></i></span></a>
+  </div>
+</section>
+
+<section id="shots">
+  <div class="wrap">
+    <p class="eyebrow reveal">From the 2.0 build</p>
+    <h2 class="reveal">Screenshots</h2>
+    <p class="dim reveal">Real captures from the game. Images marked as graphic stay blurred until you click them.</p>
+    <div class="gal" id="gal"><a class="w4 " href="shots/01-room-12-calling.jpg"><img src="shots/01-room-12-calling.jpg" alt="ROOM 12: CALLING on Mara's phone" loading="lazy"></a><a class="w2 " href="shots/03-hale-crawls.jpg"><img src="shots/03-hale-crawls.jpg" alt="Hale in torchlight" loading="lazy"></a><a class="w3 " href="shots/06-the-fish-breaches.jpg"><img src="shots/06-the-fish-breaches.jpg" alt="The Fish breaches the pool" loading="lazy"></a><a class="w3 " href="shots/07-the-poison.jpg"><img src="shots/07-the-poison.jpg" alt="Poison veins in the pool rooms" loading="lazy"></a><a class="w2 " href="shots/02-hale-in-the-corridor.jpg"><img src="shots/02-hale-in-the-corridor.jpg" alt="Hale at the end of the corridor" loading="lazy"></a><a class="w2 " href="shots/04-the-quiet-room.jpg"><img src="shots/04-the-quiet-room.jpg" alt="The quiet room" loading="lazy"></a><a class="w2 " href="shots/05-glass-skylights.jpg"><img src="shots/05-glass-skylights.jpg" alt="Glass skylights over the pool hall" loading="lazy"></a><a class="w3 gore" href="shots/09-nurse-adaeze.jpg"><img src="shots/09-nurse-adaeze.jpg" alt="Night 3: the strobe scene" loading="lazy"></a><a class="w3 gore" href="shots/10-behind-the-grate.jpg"><img src="shots/10-behind-the-grate.jpg" alt="Night 5: behind the grate" loading="lazy"></a></div>
+  </div>
+</section>
+
+<hr class="tear">
+
+<section id="download">
+  <div class="wrap">
+    <p class="eyebrow reveal">Version 2.0.0</p>
+    <h2 class="reveal">Clock in</h2>
+    <p class="reveal">Free. Play in your browser on a phone or computer, or download it. Best played alone, in the dark, with headphones.</p>
+    <div class="dl reveal">
+      <a class="web" href="play/"><b>Play in browser</b><small>Chrome, Edge, Firefox, Safari · phone or PC</small></a>
+      <a href="https://github.com/advaithsajith/lullaby-shift/releases/download/v2.0.0/Lullaby-Shift-2.0.0-windows-setup.exe"><b>Windows</b><small>Installer .exe · Windows 10/11</small></a>
+      <a href="https://github.com/advaithsajith/lullaby-shift/releases/download/v2.0.0/Lullaby-Shift-2.0.0-mac-arm64.dmg"><b>Mac (Apple silicon)</b><small>.dmg · M1 and later</small></a>
+      <a href="https://github.com/advaithsajith/lullaby-shift/releases/download/v2.0.0/Lullaby-Shift-2.0.0-mac-x64.dmg"><b>Mac (Intel)</b><small>.dmg</small></a>
+      <a href="https://github.com/advaithsajith/lullaby-shift/releases/download/v2.0.0/Lullaby-Shift-2.0.0-linux-x64.tar.gz"><b>Linux</b><small>.tar.gz · x64</small></a>
+      <a href="https://github.com/advaithsajith/lullaby-shift/releases/download/v2.0.0/Lullaby-Shift-2.0.0-android.apk"><b>Android</b><small>.apk · Android 6 and later</small></a>
+      <a href="play/"><b>iPhone and iPad</b><small>Open in Safari · Share · Add to Home Screen</small></a>
+      <a href="https://github.com/advaithsajith/lullaby-shift/releases/tag/v2.0.0"><b>All files</b><small>Portable .exe, zips and offline web build</small></a>
+    </div>
+  </div>
+</section>
+
+<section id="warning">
+  <div class="report reveal">
+    <span class="stamp">18+ · Graphic content</span>
+    <h2>Before you start your shift</h2>
+    <p>Lullaby Shift is a horror game about guilt and the people we fail to protect. Version 2.0 is more violent than the first release. It contains:</p>
+    <ul>
+      <li class="new">graphic violence and gore: blood, a decapitation (shown in strobe light)</li>
+      <li class="new">torture (waterboarding, seen through a grate)</li>
+      <li>eye injury</li>
+      <li class="new">flashing and strobing lights</li>
+      <li>body horror and decay</li>
+      <li>death of a child (implied)</li>
+      <li>death of the main character</li>
+      <li>child abduction and stalking</li>
+      <li>eating disorders</li>
+      <li>self-harm (referenced)</li>
+      <li>medical settings and institutional neglect</li>
+    </ul>
+    <p><b>Gentle Mode</b> (on the start screen) cuts away before the worst of it: the decapitation cuts to black, the waterboarding becomes a frosted pane with sound only, and photos become sketches. The game never shows how to restrict food or hurt yourself.</p>
+    <p>Need to talk to someone? <a href="https://findahelpline.com">findahelpline.com</a></p>
+  </div>
+</section>
+
+<footer>
+  <p class="q">“Sit down, love. You look done in.”</p>
+  <p>Lullaby Shift © 2026 Sajith Kumar · Made with three.js · <a href="https://github.com/advaithsajith/lullaby-shift">GitHub</a> · <a href="play/">Play</a></p>
+</footer>
+
+<div class="lb" id="lb"><img alt=""></div>
+<script>
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); if (e.target.id === 'phone') e.target.classList.add('on'); io.unobserve(e.target); } }), { threshold: .18 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+const lb = document.getElementById('lb'), lbi = lb.querySelector('img');
+document.getElementById('gal').addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault();
+  if (a.classList.contains('gore') && !a.classList.contains('seen')) { a.classList.add('seen'); return; }
+  lbi.src = a.href; lbi.alt = a.querySelector('img').alt; lb.classList.add('on'); });
+lb.onclick = () => lb.classList.remove('on'); addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('on'); });
+</script>
+</body>
+</html>

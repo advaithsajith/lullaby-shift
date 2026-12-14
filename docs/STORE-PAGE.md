@@ -4,7 +4,7 @@ Copy and paste from here into itch.io and Steam. Nothing has been published.
 
 ## Short description (Steam, 300 characters max)
 
-Five night shifts on Ward C of St. Wren's children's hospital. The bells keep ringing from rooms that should be empty, a dead girl keeps texting your phone, and the porter is listening for your breath. A first-person horror game with no gore, best played alone, in the dark, with headphones.
+Five night shifts on Ward C of St. Wren's children's hospital. The bells keep ringing from rooms that should be empty, a dead girl keeps texting your phone, and the porter is listening for your breath. A first-person horror game for adults, best played alone, in the dark, with headphones.
 
 ## Tagline
 
@@ -24,7 +24,7 @@ The call bells ring from rooms that should be empty. Room 12 rings the most. You
 
 **Five nights, three endings.** Confirm Your Shift. Visiting Hours. Ask the Porter. The Truth Question. The Greenhouse. What you answered, and who you trusted, decides how the last one ends.
 
-**Horror without gore.** No blood, no splatter. Fear comes from sound, darkness and the things you notice when you wander.
+**Horror that doesn't look away.** Most of the fear is sound, darkness and the things you notice when you wander. When the violence comes, it is sudden, bloody and lit by a strobe. Gentle Mode cuts away before the worst of it.
 
 **Play anywhere.** On Windows, Mac, Linux and Android, or straight in your browser on a phone or computer.
 
@@ -34,18 +34,18 @@ The call bells ring from rooms that should be empty. Room 12 rings the most. You
 - A breathing mechanic that uses your real microphone (optional)
 - A phone in your hand that texts, takes calls and lights your way, with a battery to manage
 - Dream sequences between shifts
-- Gentle Mode, which softens body horror and replaces photos with sketches
+- Gentle Mode, which cuts away from the gore and torture, softens body horror and replaces photos with sketches
 - Mixed for headphones, with large-subtitle and accessibility options
 
 ## Content warning (also shown in the game before you start)
 
-This game contains: eating disorders, child abduction, stalking, body horror and decay, death of a child (implied), death of the main character, eye injury, self-harm (referenced), medical settings and institutional neglect. It is about guilt and the people we fail to protect. It never shows how to restrict food or hurt yourself. Need to talk to someone? findahelpline.com
+This game contains: graphic violence and gore (blood, a decapitation shown in strobe light), torture (waterboarding), eye injury, flashing and strobing lights, eating disorders, child abduction, stalking, body horror and decay, death of a child (implied), death of the main character, self-harm (referenced), medical settings and institutional neglect. Gentle Mode cuts away from the gore and torture. It is about guilt and the people we fail to protect. It never shows how to restrict food or hurt yourself. Need to talk to someone? findahelpline.com
 
 ## Steam setup details
 
 - **Genre:** Indie, Adventure
 - **Tags (pick up to 20, most important first):** Psychological Horror, Horror, First-Person, Story Rich, Atmospheric, Walking Simulator, Liminal Space, Mystery, Dark, Short, Singleplayer, Indie, Choices Matter, Multiple Endings, Exploration, Surreal, Female Protagonist, 3D, Nonlinear, Psychological
-- **Mature content survey:** tick "Frequent violence or gore" = No. Tick "General mature content" = Yes, and paste the content warning above.
+- **Mature content survey:** tick "Some nudity or sexual content" = No, "Frequent violence or gore" = Yes, "General mature content" = Yes, and paste the content warning above.
 - **Controls:** keyboard and mouse; touch on Android. Mark controller support as none for now.
 - **System requirements (minimum):** Windows 10 64-bit, macOS 11, or Ubuntu 22.04; any GPU with WebGL 2; 4 GB RAM; 400 MB disk.
 - **Price idea:** free on itch.io (pay what you want); $3.99 to $4.99 on Steam, with the browser version left free as the demo.

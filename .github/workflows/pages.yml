@@ -1,4 +1,4 @@
-name: Deploy playable build to GitHub Pages
+name: Deploy the game page and playable build to GitHub Pages
 on:
   push:
     branches: [main]
@@ -23,9 +23,17 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run build
+      # the game's page (docs/site) at the root, the game itself (with its PWA files) at /play/
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/play _site/shots
+          cp -r docs/site/. _site/
+          cp -r dist/. _site/play/
+          cp docs/screenshots/*.jpg _site/shots/
+          ls -la _site _site/play
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
